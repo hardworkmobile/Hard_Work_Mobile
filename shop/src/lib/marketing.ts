@@ -3,7 +3,7 @@
 
 export const PHONE = "(484) 593-3875";
 export const PHONE_HREF = "tel:4845933875";
-export const RATE = "$80/hr";
+export const RATE = "$100/hr";
 export const AREA = "Chester, Delaware & Montgomery Counties, PA";
 // Google Business Profile listing (CID link — works without the Places API).
 export const GOOGLE_REVIEWS_URL = "https://www.google.com/maps?cid=15453899563222996524";
@@ -80,7 +80,7 @@ export const SERVICE_DATA: Record<string, ServiceDetail> = {
     eyebrow: "Mobile Engine Repair",
     headline: ["Engine Trouble? ", "We Fix It at Your Location."],
     subheadline:
-      "Most engine repairs don't need a full shop — they need the right tools and a knowledgeable mechanic. We bring both to your driveway at a fair $80/hr labor rate.",
+      `Most engine repairs don't need a full shop — they need the right tools and a knowledgeable mechanic. We bring both to your driveway at a fair ${RATE} labor rate.`,
     services: [
       { icon: "fa-solid fa-fire-flame-curved", title: "Misfire Diagnosis & Repair", desc: "Rough running, shaking, or check engine flashing? We pinpoint and fix the cylinder causing trouble." },
       { icon: "fa-solid fa-droplet", title: "Head Gasket Repair", desc: "Coolant loss, white smoke, or milky oil? We diagnose and repair blown head gaskets on-site." },

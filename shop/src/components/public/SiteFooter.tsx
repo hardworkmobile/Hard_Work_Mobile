@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PHONE, PHONE_HREF, AREA } from "@/lib/marketing";
+import { PHONE, PHONE_HREF, AREA, RATE } from "@/lib/marketing";
 
 export function SiteFooter() {
   const year = new Date().getFullYear();
@@ -12,7 +12,7 @@ export function SiteFooter() {
           </p>
           <p className="mt-3 text-sm leading-relaxed text-gray-400">
             Mobile auto repair across Southeast PA. We come to your home or office with honest,
-            upfront pricing at {`$80/hr`} — no shop, no tow, no surprises.
+            upfront pricing at {RATE} — no shop, no tow, no surprises.
           </p>
         </div>
         <div>

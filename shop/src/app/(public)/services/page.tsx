@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/public/Icon";
-import { SERVICES, PHONE, PHONE_HREF } from "@/lib/marketing";
+import { SERVICES, PHONE, PHONE_HREF, RATE } from "@/lib/marketing";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
@@ -17,7 +17,7 @@ export default function ServicesPage() {
         <div className="mx-auto max-w-3xl px-4">
           <h1 className="text-4xl font-extrabold">Our Services</h1>
           <p className="mx-auto mt-4 max-w-2xl text-gray-300">
-            Everything a traditional shop offers — performed at your home or office at {PHONE ? "$80/hr" : ""}.
+            Everything a traditional shop offers — performed at your home or office at {RATE}.
             Pick a service to learn more and request a booking.
           </p>
         </div>

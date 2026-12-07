@@ -30,7 +30,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-lg font-bold text-[#1e2833] mb-2">3. Pricing</h2>
           <p>
-            Our standard labor rate is $80/hour. Parts and additional materials are billed separately.
+            Our standard labor rate is $100/hour. Parts and additional materials are billed separately.
             We provide estimates before beginning work and will notify you of any changes to the scope
             or cost before proceeding.
           </p>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PHONE, PHONE_HREF, AREA } from "@/lib/marketing";
+import { PHONE, PHONE_HREF, AREA, RATE } from "@/lib/marketing";
 
 // Pairs with LandingHeader — no Explore/nav links, only the legal minimum,
 // so the page keeps a single conversion goal end to end.
@@ -13,7 +13,7 @@ export function LandingFooter() {
         </p>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-gray-400">
           Mobile auto repair across Southeast PA. We come to your home or office with honest,
-          upfront pricing at {`$80/hr`} — no shop, no tow, no surprises.
+          upfront pricing at {RATE} — no shop, no tow, no surprises.
         </p>
         <a href={PHONE_HREF} className="mt-3 inline-block font-semibold text-white hover:text-[#d4af37]">{PHONE}</a>
         <p className="mt-1 text-sm text-gray-400">{AREA}</p>

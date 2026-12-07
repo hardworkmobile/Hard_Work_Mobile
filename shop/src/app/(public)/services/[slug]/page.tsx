@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import BookingRequestForm from "@/components/public/BookingRequestForm";
 import { Icon } from "@/components/public/Icon";
 import { TrustSignals } from "@/components/public/TrustSignals";
-import { SERVICE_DATA, SERVICE_LABELS, PHONE, PHONE_HREF } from "@/lib/marketing";
+import { SERVICE_DATA, SERVICE_LABELS, PHONE, PHONE_HREF, RATE } from "@/lib/marketing";
 import { buildMetadata } from "@/lib/seo";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 const WHY = [
   { icon: "fa-solid fa-car", title: "We Come to You", desc: "Skip the tow truck and the waiting room. We come to your home, office, or wherever your vehicle is parked." },
-  { icon: "fa-solid fa-dollar-sign", title: "$80/hr — Competitive Rate", desc: "At $80/hr, our labor rate is significantly lower than most area shops — and there's no shop overhead padding the bill." },
+  { icon: "fa-solid fa-dollar-sign", title: `${RATE} — Competitive Rate`, desc: `At ${RATE}, our labor rate is significantly lower than most area shops — and there's no shop overhead padding the bill.` },
   { icon: "fa-solid fa-file-invoice-dollar", title: "Upfront, Honest Pricing", desc: "You know exactly what you're paying before any work begins. No surprises, no upselling, no tricks." },
   { icon: "fa-solid fa-shield-halved", title: "Quality Guaranteed", desc: "All work comes with our satisfaction guarantee. We stand behind every repair we perform, full stop." },
 ];
@@ -64,7 +64,7 @@ export default async function ServiceLandingPage({ params }: Params) {
       <div className="bg-[#d4af37]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-2 px-4 py-3.5 text-sm font-bold text-[#1e2833]">
           <span><Icon icon="fa-solid fa-car" className="mr-2 inline h-4 w-4" />We Come to You</span>
-          <span><Icon icon="fa-solid fa-dollar-sign" className="mr-2 inline h-4 w-4" />$80/hr Labor</span>
+          <span><Icon icon="fa-solid fa-dollar-sign" className="mr-2 inline h-4 w-4" />{RATE} Labor</span>
           <span><Icon icon="fa-solid fa-file-invoice-dollar" className="mr-2 inline h-4 w-4" />Upfront Pricing</span>
           <span><Icon icon="fa-solid fa-map-location-dot" className="mr-2 inline h-4 w-4" />Chester, Delaware &amp; Montgomery Co.</span>
         </div>

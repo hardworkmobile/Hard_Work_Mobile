@@ -4,19 +4,18 @@ import Image from "next/image";
 import BookingRequestForm from "@/components/public/BookingRequestForm";
 import { Icon } from "@/components/public/Icon";
 import { TrustSignals } from "@/components/public/TrustSignals";
-import { SERVICES, PHONE, PHONE_HREF } from "@/lib/marketing";
+import { SERVICES, PHONE, PHONE_HREF, RATE } from "@/lib/marketing";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
   title: "Mobile Mechanic — We Come to You | Hard Work Mobile",
-  description:
-    "Request a mobile mechanic in Chester, Delaware & Montgomery Counties, PA. On-site diagnostics, brakes, engine, suspension, electrical & maintenance at $80/hr. Call (484) 593-3875.",
+  description: `Request a mobile mechanic in Chester, Delaware & Montgomery Counties, PA. On-site diagnostics, brakes, engine, suspension, electrical & maintenance at ${RATE}. Call (484) 593-3875.`,
   path: "/contact",
 });
 
 const WHY = [
   { icon: "fa-solid fa-car", title: "No Shop Required", desc: "We come to your home, office, or wherever your vehicle is. No tow truck, no waiting room, no inconvenience." },
-  { icon: "fa-solid fa-dollar-sign", title: "$80/hr — Fair & Competitive", desc: "Our labor rate is significantly lower than most area shops — and there's no shop overhead padding the bill." },
+  { icon: "fa-solid fa-dollar-sign", title: `${RATE} — Fair & Competitive`, desc: "Our labor rate is significantly lower than most area shops — and there's no shop overhead padding the bill." },
   { icon: "fa-solid fa-file-invoice-dollar", title: "Upfront, Honest Pricing", desc: "You know exactly what you're paying before any work begins. No surprises, no upselling, no tricks." },
   { icon: "fa-solid fa-shield-halved", title: "Quality Guaranteed", desc: "Professional-grade tools, quality parts, and a satisfaction guarantee on every repair we perform." },
 ];
@@ -37,7 +36,7 @@ export default function ContactPage() {
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-gray-300">
             Skip the shop and the tow truck. Our mobile mechanic comes to your home or office across
-            Southeast Pennsylvania with honest, upfront pricing at <strong className="text-white">$80/hr</strong> —
+            Southeast Pennsylvania with honest, upfront pricing at <strong className="text-white">{RATE}</strong> —
             no hidden fees, no surprises.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -55,7 +54,7 @@ export default function ContactPage() {
       <div className="bg-[#d4af37]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-2 px-4 py-3.5 text-sm font-bold text-[#1e2833]">
           <span><Icon icon="fa-solid fa-car" className="mr-2 inline h-4 w-4" />We Come to You</span>
-          <span><Icon icon="fa-solid fa-dollar-sign" className="mr-2 inline h-4 w-4" />$80/hr Labor</span>
+          <span><Icon icon="fa-solid fa-dollar-sign" className="mr-2 inline h-4 w-4" />{RATE} Labor</span>
           <span><Icon icon="fa-solid fa-file-invoice-dollar" className="mr-2 inline h-4 w-4" />Upfront Pricing</span>
           <span><Icon icon="fa-solid fa-map-location-dot" className="mr-2 inline h-4 w-4" />Chester, Delaware &amp; Montgomery Co.</span>
         </div>
@@ -164,7 +163,7 @@ export default function ContactPage() {
         <div className="mx-auto max-w-3xl px-4">
           <h2 className="text-3xl font-bold">Ready to Book Your Mobile Mechanic?</h2>
           <p className="mt-3 text-[#1e2833]/80">
-            Serving Chester, Delaware &amp; Montgomery Counties — we come to you at $80/hr.
+            Serving Chester, Delaware &amp; Montgomery Counties — we come to you at {RATE}.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <a href="#book" className="rounded-lg bg-[#1e2833] px-6 py-3 font-bold text-white transition-colors hover:bg-[#111b24]">

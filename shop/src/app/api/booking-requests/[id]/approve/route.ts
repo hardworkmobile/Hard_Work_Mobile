@@ -5,6 +5,7 @@ import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { slotWindow, createCalendarEvent } from "@/lib/google-calendar";
 import { buildIcs } from "@/lib/ics";
+import { RATE } from "@/lib/marketing";
 import type { PreferredTimeSlot } from "@/generated/prisma";
 
 type Params = { params: Promise<{ id: string }> };
@@ -76,7 +77,7 @@ function approvalEmailHtml(params: {
         </div>
         <p style="color:#475569;">Questions or need to reschedule? Give us a call:</p>
         <a href="tel:4845933875" style="display:inline-block;background:#d4af37;color:#1e2833;font-weight:700;padding:12px 28px;border-radius:6px;text-decoration:none;font-size:16px;">(484) 593-3875</a>
-        <p style="color:#94a3b8;font-size:13px;margin-top:32px;">Hard Work Mobile · Chester, Delaware &amp; Montgomery Counties, PA<br>$80/hr · We come to you</p>
+        <p style="color:#94a3b8;font-size:13px;margin-top:32px;">Hard Work Mobile · Chester, Delaware &amp; Montgomery Counties, PA<br>${RATE} · We come to you</p>
       </div>
     </div>
   `;

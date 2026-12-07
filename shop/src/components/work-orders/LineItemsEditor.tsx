@@ -31,7 +31,7 @@ const TYPE_LABELS: Record<LineItemType, string> = {
   FEE: "Fee",
 };
 
-const DEFAULT_LABOR_RATE = 95;
+const DEFAULT_LABOR_RATE = 100;
 
 function fmt(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
@@ -134,7 +134,8 @@ export function LineItemsEditor({ workOrderId, initialItems, editable }: Props) 
                 <td className="py-2 pl-2">
                   <button
                     onClick={() => deleteItem(item.id)}
-                    className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 transition-opacity"
+                    aria-label="Delete line item"
+                    className="text-gray-400 hover:text-red-500"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
