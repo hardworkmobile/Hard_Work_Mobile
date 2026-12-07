@@ -28,5 +28,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...staticRoutes, ...serviceRoutes, ...postRoutes];
+  const nicheRoutes = [
+    { url: `${SITE_URL}/shocks`, changeFrequency: "monthly" as const, priority: 0.9 },
+  ];
+
+  return [...staticRoutes, ...serviceRoutes, ...nicheRoutes, ...postRoutes];
 }

@@ -26,7 +26,7 @@ export const SERVICES: ServiceOverview[] = [
   { icon: "fa-solid fa-circle-dot", title: "Brake Repair", desc: "Squealing, grinding, or a soft pedal? Pads, rotors, calipers, and brake fluid — all handled on-site.", slug: "brakes" },
   { icon: "fa-solid fa-gear", title: "Engine Repair", desc: "Misfires, overheating, timing belts, head gaskets — most engine repairs done right in your driveway.", slug: "engine-repair" },
   { icon: "fa-solid fa-oil-can", title: "Scheduled Maintenance", desc: "Stay on your manufacturer schedule without a shop visit. Tune-ups, fluid flushes, filters, and more.", slug: "maintenance" },
-  { icon: "fa-solid fa-car-side", title: "Suspension Repair", desc: "Clunking, rough ride, or pulling? Struts, ball joints, tie rods, and control arms replaced on-site.", slug: "suspension" },
+  { icon: "fa-solid fa-car-side", title: "Suspension Repair", desc: "Clunking, wandering steering, or pulling? Ball joints, tie rods, control arms, and wheel bearings replaced on-site.", slug: "suspension" },
   { icon: "fa-solid fa-bolt", title: "Electrical Repair", desc: "Dead battery, bad alternator, wiring faults — we diagnose and fix electrical problems wherever your car is.", slug: "electrical" },
 ];
 
@@ -110,7 +110,7 @@ export const SERVICE_DATA: Record<string, ServiceDetail> = {
     subheadline:
       "Suspension problems get worse fast and affect your safety, tire wear, and handling. Our mobile mechanic diagnoses and repairs suspension components at your location across Southeast PA.",
     services: [
-      { icon: "fa-solid fa-car-side", title: "Strut & Shock Replacement", desc: "Worn struts and shocks replaced to restore ride quality, handling, and safety." },
+      { icon: "fa-solid fa-magnifying-glass", title: "Suspension & Steering Inspection", desc: "Not sure what's wrong? We inspect the full suspension and steering system and give you a straight answer." },
       { icon: "fa-solid fa-circle-nodes", title: "Ball Joint Replacement", desc: "Clunking or wandering steering? Ball joints inspected and replaced before they fail completely." },
       { icon: "fa-solid fa-arrows-left-right", title: "Tie Rod Replacement", desc: "Inner and outer tie rod ends replaced to restore steering precision and eliminate play." },
       { icon: "fa-solid fa-arrows-to-dot", title: "Control Arm Replacement", desc: "Upper and lower control arms and bushings replaced to correct handling and alignment." },

@@ -6,10 +6,11 @@ import { SiteFooter } from "@/components/public/SiteFooter";
 import { LandingHeader } from "@/components/public/LandingHeader";
 import { LandingFooter } from "@/components/public/LandingFooter";
 
-// Service-detail pages (/services/<slug>) are the site's closest thing to a
-// true ad-landing page, so they get a stripped header/footer with no links
-// away — everywhere else keeps the full site nav.
-const LANDING_PATH = /^\/services\/[^/]+$/;
+// Service-detail pages (/services/<slug>) and niche pages (/shocks) are the
+// site's true ad-landing pages, so they get a stripped header/footer with no
+// links away — everywhere else keeps the full site nav. Add new niche pages
+// to this pattern.
+const LANDING_PATH = /^(\/services\/[^/]+|\/shocks)\/?$/;
 
 export function PublicChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
