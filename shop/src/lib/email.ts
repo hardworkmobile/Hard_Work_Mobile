@@ -15,14 +15,15 @@ export async function sendEmail(opts: {
   subject: string;
   html: string;
   attachments?: { filename: string; content: string }[];
-}) {
+}): Promise<{ ok: boolean; error?: string }> {
   if (!process.env.RESEND_API_KEY) {
     console.warn("[email] RESEND_API_KEY not set — skipping send to", opts.to);
-    return;
+    return { ok: false, error: "Email is not configured." };
   }
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
-    await resend.emails.send({
+    // Resend reports rejected sends in `error` instead of throwing.
+    const { error } = await resend.emails.send({
       from: FROM,
       to: [opts.to],
       replyTo: REPLY_TO,
@@ -30,8 +31,14 @@ export async function sendEmail(opts: {
       html: opts.html,
       attachments: opts.attachments,
     });
+    if (error) {
+      console.error("[email] send rejected:", error);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
   } catch (err) {
     console.error("[email] send failed:", err);
+    return { ok: false, error: err instanceof Error ? err.message : "Send failed." };
   }
 }
 
