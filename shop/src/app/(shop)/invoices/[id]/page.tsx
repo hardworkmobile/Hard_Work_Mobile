@@ -83,7 +83,7 @@ export default async function InvoiceDetailPage({ params }: Params) {
               <SendInvoiceButton
                 invoiceId={id}
                 alreadySent={!!invoice.squareInvoiceId && invoice.status !== "DRAFT"}
-                paymentUrl={invoice.squareInvoiceUrl}
+                paymentUrl={invoice.status === "DRAFT" ? null : invoice.squareInvoiceUrl}
               />
               <VoidInvoiceButton invoiceId={id} />
             </>
