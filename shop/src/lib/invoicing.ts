@@ -95,6 +95,9 @@ export async function sendInvoice(id: string, channel?: Channel) {
 
   if (!invoice) return fail(404, "Invoice not found");
   if (invoice.status === "VOID") return fail(422, "Invoice is voided");
+  if (invoice.status === "PAID" || invoice.status === "PARTIAL") {
+    return fail(409, "This invoice already has a payment on it");
+  }
   // A draft that already has a link is one whose delivery failed: retry it.
   if (invoice.squareInvoiceId && invoice.status !== "DRAFT") return fail(409, "Already sent via Square");
 
