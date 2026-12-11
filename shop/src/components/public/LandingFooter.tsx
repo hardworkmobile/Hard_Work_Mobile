@@ -12,7 +12,7 @@ export function LandingFooter() {
           Hard Work <span className="text-[#d4af37]">Mobile</span>
         </p>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-gray-400">
-          Mobile auto repair across Southeast PA. We come to your home or office with honest,
+          Mobile auto repair across Chester County, PA. We come to your home or office with honest,
           upfront pricing at {RATE} — no shop, no tow, no surprises.
         </p>
         <a href={PHONE_HREF} className="mt-3 inline-block font-semibold text-white hover:text-[#d4af37]">{PHONE}</a>

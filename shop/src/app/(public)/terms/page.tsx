@@ -6,14 +6,14 @@ export default function TermsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <h1 className="text-3xl font-bold text-[#1e2833] mb-8">Terms of Service</h1>
-      <p className="text-sm text-gray-400 mb-8">Last updated: June 29, 2026</p>
+      <p className="text-sm text-gray-400 mb-8">Last updated: December 11, 2026</p>
 
       <div className="prose prose-gray max-w-none space-y-6 text-gray-700 text-sm leading-relaxed">
         <section>
           <h2 className="text-lg font-bold text-[#1e2833] mb-2">1. Services</h2>
           <p>
             Hard Work Mobile (&quot;we,&quot; &quot;us,&quot; &quot;our&quot;) provides mobile auto repair services
-            across Chester, Delaware, and Montgomery Counties in Southeast Pennsylvania. By using our
+            in Chester County, Pennsylvania. By using our
             website or booking a service, you agree to these terms.
           </p>
         </section>

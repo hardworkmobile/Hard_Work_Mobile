@@ -60,7 +60,7 @@ function approvalEmailHtml(params: {
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
       <div style="background:#1e2833;padding:24px;border-radius:8px 8px 0 0;text-align:center;">
         <h1 style="color:#d4af37;margin:0;font-size:24px;">Hard Work Mobile</h1>
-        <p style="color:#94a3b8;margin:8px 0 0;">Mobile Auto Repair · Southeast PA</p>
+        <p style="color:#94a3b8;margin:8px 0 0;">Mobile Auto Repair · Chester County, PA</p>
       </div>
       <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:32px 24px;">
         <h2 style="color:#1e2833;margin-top:0;">You're on the schedule, ${firstName}!</h2>
@@ -77,7 +77,7 @@ function approvalEmailHtml(params: {
         </div>
         <p style="color:#475569;">Questions or need to reschedule? Give us a call:</p>
         <a href="tel:4845933875" style="display:inline-block;background:#d4af37;color:#1e2833;font-weight:700;padding:12px 28px;border-radius:6px;text-decoration:none;font-size:16px;">(484) 593-3875</a>
-        <p style="color:#94a3b8;font-size:13px;margin-top:32px;">Hard Work Mobile · Chester, Delaware &amp; Montgomery Counties, PA<br>${RATE} · We come to you</p>
+        <p style="color:#94a3b8;font-size:13px;margin-top:32px;">Hard Work Mobile · Chester County, PA<br>${RATE} · We come to you</p>
       </div>
     </div>
   `;

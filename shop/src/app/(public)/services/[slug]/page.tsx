@@ -66,7 +66,7 @@ export default async function ServiceLandingPage({ params }: Params) {
           <span><Icon icon="fa-solid fa-car" className="mr-2 inline h-4 w-4" />We Come to You</span>
           <span><Icon icon="fa-solid fa-dollar-sign" className="mr-2 inline h-4 w-4" />{RATE} Labor</span>
           <span><Icon icon="fa-solid fa-file-invoice-dollar" className="mr-2 inline h-4 w-4" />Upfront Pricing</span>
-          <span><Icon icon="fa-solid fa-map-location-dot" className="mr-2 inline h-4 w-4" />Chester, Delaware &amp; Montgomery Co.</span>
+          <span><Icon icon="fa-solid fa-map-location-dot" className="mr-2 inline h-4 w-4" />Chester County, PA</span>
         </div>
       </div>
 
@@ -115,9 +115,9 @@ export default async function ServiceLandingPage({ params }: Params) {
       <section className="py-16">
         <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
           <h2 className="text-3xl font-bold text-[#1e2833]">Service Area</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-gray-600">Proudly serving Southeast Pennsylvania.</p>
+          <p className="mx-auto mt-3 max-w-2xl text-gray-600">Proudly serving Chester County, Pennsylvania.</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            {["Chester County, PA", "Delaware County, PA", "Montgomery County, PA"].map((c) => (
+            {["Chester County, PA"].map((c) => (
               <span key={c} className="rounded-full border-2 border-[#d4af37] bg-white px-5 py-2 text-sm font-semibold text-[#1e2833]">{c}</span>
             ))}
           </div>

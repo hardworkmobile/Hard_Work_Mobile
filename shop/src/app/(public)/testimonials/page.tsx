@@ -8,7 +8,7 @@ import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
   title: "Reviews — Hard Work Mobile",
-  description: "What customers say about Hard Work Mobile, your local mobile mechanic in Southeast PA.",
+  description: "What customers say about Hard Work Mobile, your local mobile mechanic in Chester County, PA.",
   path: "/testimonials",
 });
 
@@ -26,7 +26,7 @@ export default async function TestimonialsPage() {
         <div className="mx-auto max-w-3xl px-4">
           <h1 className="text-4xl font-extrabold">What Our Customers Say</h1>
           <p className="mx-auto mt-4 max-w-2xl text-gray-300">
-            Real reviews from real customers across Chester, Delaware &amp; Montgomery Counties.
+            Real reviews from real customers across Chester County.
           </p>
           <a
             href={GOOGLE_REVIEWS_URL}

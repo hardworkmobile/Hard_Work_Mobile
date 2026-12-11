@@ -6,7 +6,7 @@ import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
   title: "Services — Hard Work Mobile",
-  description: "On-site auto repair services across Southeast PA: diagnostics, brakes, engine, suspension, electrical, and scheduled maintenance.",
+  description: "On-site auto repair services across Chester County, PA: diagnostics, brakes, engine, suspension, electrical, and scheduled maintenance.",
   path: "/services",
 });
 

@@ -10,7 +10,7 @@ import { buildMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildMetadata({
   title: "About — Hard Work Mobile",
   description:
-    "Hard Work Mobile is a mobile mechanic serving Chester, Delaware & Montgomery Counties, PA — honest diagnoses, fair pricing, and quality repairs at your location.",
+    "Hard Work Mobile is a mobile mechanic serving Chester County, PA — honest diagnoses, fair pricing, and quality repairs at your location.",
   path: "/about",
 });
 
@@ -62,7 +62,7 @@ export default async function AboutPage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-2 px-4 py-3.5 text-sm font-bold text-[#1e2833]">
           <span><Icon icon="fa-solid fa-wrench" className="mr-2 inline h-4 w-4" />Mobile Auto Repair</span>
           <span><Icon icon="fa-solid fa-comment-dollar" className="mr-2 inline h-4 w-4" />Honest Pricing</span>
-          <span><Icon icon="fa-solid fa-map-location-dot" className="mr-2 inline h-4 w-4" />Chester, Delaware &amp; Montgomery Co.</span>
+          <span><Icon icon="fa-solid fa-map-location-dot" className="mr-2 inline h-4 w-4" />Chester County, PA</span>
         </div>
       </div>
 
@@ -103,7 +103,7 @@ export default async function AboutPage() {
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <h2 className="text-center text-3xl font-bold text-[#1e2833]">What My Clients Say</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-gray-600">
-          Real feedback from drivers across Chester, Delaware &amp; Montgomery Counties.
+          Real feedback from drivers across Chester County.
         </p>
         {testimonials.length > 0 ? (
           <div className="mt-10 grid gap-5 sm:grid-cols-3">

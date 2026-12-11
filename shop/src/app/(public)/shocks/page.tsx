@@ -9,7 +9,7 @@ import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
   title: `Mobile Shock & Strut Replacement — ${SHOCKS_PRICE} Labor for All Four | Hard Work Mobile`,
-  description: `OEM-style shock and strut replacement at your home: we compress the springs and rebuild the original assembly instead of fitting quick struts. ${SHOCKS_PRICE} ${SHOCKS_PRICE_NOTE}. Chester, Delaware & Montgomery Counties, PA.`,
+  description: `OEM-style shock and strut replacement at your home: we compress the springs and rebuild the original assembly instead of fitting quick struts. ${SHOCKS_PRICE} ${SHOCKS_PRICE_NOTE}. Chester County, PA.`,
   path: "/shocks",
 });
 

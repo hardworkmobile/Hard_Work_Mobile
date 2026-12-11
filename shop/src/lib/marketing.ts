@@ -4,7 +4,7 @@
 export const PHONE = "(484) 593-3875";
 export const PHONE_HREF = "tel:4845933875";
 export const RATE = "$100/hr";
-export const AREA = "Chester, Delaware & Montgomery Counties, PA";
+export const AREA = "Chester County, PA";
 // Google Business Profile listing (CID link — works without the Places API).
 export const GOOGLE_REVIEWS_URL = "https://www.google.com/maps?cid=15453899563222996524";
 
@@ -108,7 +108,7 @@ export const SERVICE_DATA: Record<string, ServiceDetail> = {
     eyebrow: "Mobile Suspension Repair",
     headline: ["Rough Ride or Clunking? ", "We Fix It On-Site."],
     subheadline:
-      "Suspension problems get worse fast and affect your safety, tire wear, and handling. Our mobile mechanic diagnoses and repairs suspension components at your location across Southeast PA.",
+      "Suspension problems get worse fast and affect your safety, tire wear, and handling. Our mobile mechanic diagnoses and repairs suspension components at your location across Chester County, PA.",
     services: [
       { icon: "fa-solid fa-magnifying-glass", title: "Suspension & Steering Inspection", desc: "Not sure what's wrong? We inspect the full suspension and steering system and give you a straight answer." },
       { icon: "fa-solid fa-circle-nodes", title: "Ball Joint Replacement", desc: "Clunking or wandering steering? Ball joints inspected and replaced before they fail completely." },

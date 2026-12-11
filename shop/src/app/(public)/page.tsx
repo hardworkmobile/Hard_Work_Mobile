@@ -11,14 +11,14 @@ export default function HomePage() {
       <section className="relative bg-[#1e2833] text-white">
         <div className="mx-auto max-w-5xl px-4 py-20 text-center sm:px-6 sm:py-28">
           <span className="inline-block rounded-full bg-[#d4af37] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#1e2833]">
-            Mobile Mechanic — Chester, Delaware &amp; Montgomery Counties, PA
+            Mobile Mechanic — Chester County, PA
           </span>
           <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl">
             Auto Repair That <span className="text-[#d4af37]">Comes to You.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-gray-300">
             Skip the shop and the tow truck. Our mobile mechanic comes to your home or office across
-            Southeast PA with honest, upfront pricing at <strong className="text-white">{RATE}</strong>.
+            Chester County, PA with honest, upfront pricing at <strong className="text-white">{RATE}</strong>.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <a href={PHONE_HREF} className="rounded-lg bg-[#d4af37] px-6 py-3 font-bold text-[#1e2833] transition-colors hover:bg-[#c9a42e]">
@@ -37,7 +37,7 @@ export default function HomePage() {
           <span><Icon icon="fa-solid fa-car" className="mr-2 inline h-4 w-4" />We Come to You</span>
           <span><Icon icon="fa-solid fa-dollar-sign" className="mr-2 inline h-4 w-4" />{RATE} Labor</span>
           <span><Icon icon="fa-solid fa-file-invoice-dollar" className="mr-2 inline h-4 w-4" />Upfront Pricing</span>
-          <span><Icon icon="fa-solid fa-map-location-dot" className="mr-2 inline h-4 w-4" />Chester, Delaware &amp; Montgomery Co.</span>
+          <span><Icon icon="fa-solid fa-map-location-dot" className="mr-2 inline h-4 w-4" />Chester County, PA</span>
         </div>
       </div>
 
@@ -105,7 +105,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-3xl px-4">
           <h2 className="text-3xl font-bold">Ready to Book Your Mobile Mechanic?</h2>
           <p className="mt-3 text-[#1e2833]/80">
-            Serving Chester, Delaware &amp; Montgomery Counties — we come to you at {RATE}.
+            Serving Chester County — we come to you at {RATE}.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <a href="#book" className="rounded-lg bg-[#1e2833] px-6 py-3 font-bold text-white transition-colors hover:bg-[#111b24]">

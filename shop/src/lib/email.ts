@@ -47,12 +47,12 @@ export function brandedEmail(heading: string, bodyHtml: string) {
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
       <div style="background:#1e2833;padding:24px;border-radius:8px 8px 0 0;text-align:center;">
         <h1 style="color:#d4af37;margin:0;font-size:24px;">Hard Work Mobile</h1>
-        <p style="color:#94a3b8;margin:8px 0 0;">Mobile Auto Repair · Southeast PA</p>
+        <p style="color:#94a3b8;margin:8px 0 0;">Mobile Auto Repair · Chester County, PA</p>
       </div>
       <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:32px 24px;">
         <h2 style="color:#1e2833;margin-top:0;">${heading}</h2>
         ${bodyHtml}
-        <p style="color:#94a3b8;font-size:13px;margin-top:32px;">Hard Work Mobile · Chester, Delaware &amp; Montgomery Counties, PA</p>
+        <p style="color:#94a3b8;font-size:13px;margin-top:32px;">Hard Work Mobile · Chester County, PA</p>
       </div>
     </div>
   `;
