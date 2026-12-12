@@ -61,6 +61,7 @@ model Customer {
 
   @@index([lastName, firstName])
   @@index([phone])
+  serviceReminders ServiceReminder[]
 }
 
 // ─── Vehicles ─────────────────────────────────────────────────────────────────
@@ -87,6 +88,7 @@ model Vehicle {
 
   @@index([customerId])
   @@index([vin])
+  serviceReminders ServiceReminder[]
 }
 
 // ─── Work Orders ──────────────────────────────────────────────────────────────
@@ -152,6 +154,7 @@ model WorkOrder {
   @@index([vehicleId])
   @@index([status])
   @@index([scheduledAt])
+  serviceReminders ServiceReminder[]
 }
 
 enum WorkOrderStatus {
@@ -545,4 +548,26 @@ model JobMessage {
   workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
 
   @@index([workOrderId, createdAt])
+}
+
+// "Next service due" set by the shop; customers are reminded before it's due.
+model ServiceReminder {
+  id          String    @id @default(cuid())
+  customerId  String
+  vehicleId   String
+  workOrderId String?
+  service     String
+  dueDate     DateTime  // calendar day, stored as UTC midnight
+  dueMileage  Int?
+  notes       String?
+  sentAt      DateTime? // reminder delivered
+  dismissedAt DateTime? // customer said no thanks / done elsewhere
+  createdAt   DateTime  @default(now())
+
+  customer  Customer   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  vehicle   Vehicle    @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  workOrder WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+
+  @@index([customerId])
+  @@index([dueDate, sentAt])
 }

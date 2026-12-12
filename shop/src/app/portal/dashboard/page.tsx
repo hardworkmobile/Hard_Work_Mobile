@@ -16,17 +16,20 @@ const BR_STATUS: Record<string, string> = {
 };
 const TABS = ["jobs", "book", "requests", "invoices", "vehicles", "account", "reviews"];
 
-export default async function PortalDashboardPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function PortalDashboardPage({ searchParams }: { searchParams: Promise<{ tab?: string; vehicle?: string; reminder?: string }> }) {
   const session = await auth();
   const u = session?.user as { id?: string; userType?: string } | undefined;
   if (!u?.id || u.userType !== "customer") redirect("/portal/login");
-  const { tab } = await searchParams;
+  const { tab, vehicle: prefillVehicle, reminder: prefillReminder } = await searchParams;
 
   const customer = await prisma.customer.findUnique({
     where: { id: u.id },
     select: {
       firstName: true, lastName: true, email: true, phone: true, address: true, city: true, state: true, zip: true, smsOptIn: true,
-      vehicles: { orderBy: { createdAt: "desc" } },
+      vehicles: {
+        orderBy: { createdAt: "desc" },
+        include: { serviceReminders: { where: { sentAt: null, dismissedAt: null }, orderBy: { dueDate: "asc" }, take: 1 } },
+      },
       workOrders: {
         orderBy: { createdAt: "desc" },
         include: {
@@ -64,7 +67,17 @@ export default async function PortalDashboardPage({ searchParams }: { searchPara
       .filter((w) => w.vehicleId === v.id && ["COMPLETED", "INVOICED", "PAID"].includes(w.status))
       .slice(0, 5)
       .map((w) => ({ id: w.id, number: w.number, service: w.description, completedAt: w.completedAt?.toISOString() ?? null })),
+    nextService: v.serviceReminders[0] ? { service: v.serviceReminders[0].service, dueDate: v.serviceReminders[0].dueDate.toISOString() } : null,
   }));
+
+  // A reminder's "Book" link pre-fills the booking form (only with this customer's own data).
+  const reminder = prefillReminder
+    ? await prisma.serviceReminder.findFirst({ where: { id: prefillReminder, customerId: u.id }, select: { service: true, vehicleId: true } })
+    : null;
+  const bookPrefill = {
+    vehicleId: reminder?.vehicleId ?? (vehicles.some((v) => v.id === prefillVehicle) ? prefillVehicle! : undefined),
+    details: reminder ? `Scheduled maintenance: ${reminder.service}` : undefined,
+  };
 
   const invoices = customer.invoices
     .filter((i) => i.status !== "DRAFT" && i.status !== "VOID")
@@ -92,6 +105,7 @@ export default async function PortalDashboardPage({ searchParams }: { searchPara
   return (
     <PortalDashboard
       initialTab={tab && TABS.includes(tab) ? tab : "jobs"}
+      bookPrefill={bookPrefill}
       profile={profile}
       jobs={jobs}
       vehicles={vehicles}

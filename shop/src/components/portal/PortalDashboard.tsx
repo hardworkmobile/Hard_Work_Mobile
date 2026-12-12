@@ -24,8 +24,9 @@ function Empty({ icon, title, subtitle }: { icon: string; title: string; subtitl
 }
 
 export function PortalDashboard({
-  initialTab, profile, jobs, vehicles, invoices, requests,
+  initialTab, profile, jobs, vehicles, invoices, requests, bookPrefill,
 }: {
+  bookPrefill?: { vehicleId?: string; details?: string };
   initialTab: string; profile: PortalProfile; jobs: PortalJob[]; vehicles: PortalVehicle[]; invoices: PortalInvoice[]; requests: PortalRequest[];
 }) {
   const [tab, setTab] = useState(initialTab);
@@ -99,6 +100,7 @@ export function PortalDashboard({
             hasEmail={!!profile.email}
             onGoVehicles={() => setTab("vehicles")}
             onDone={() => setTab("requests")}
+            prefill={bookPrefill}
           />
         )}
 

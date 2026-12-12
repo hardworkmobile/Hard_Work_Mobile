@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { sendDueServiceReminders } from "@/lib/service-reminders";
 
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET ?? "";
@@ -17,5 +18,8 @@ export async function GET(req: NextRequest) {
     data: { status: "OVERDUE" },
   });
 
-  return NextResponse.json({ marked: result.count });
+  // Same daily run also sends maintenance reminders (scheduled mid-morning so texts aren't sent at night).
+  const reminders = await sendDueServiceReminders();
+
+  return NextResponse.json({ marked: result.count, reminders });
 }

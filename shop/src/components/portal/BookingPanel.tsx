@@ -13,15 +13,15 @@ function isoDate(d: Date) {
 }
 
 export function BookingPanel({
-  vehicles, defaultAddress, hasEmail, onGoVehicles, onDone,
-}: { vehicles: Veh[]; defaultAddress: string; hasEmail: boolean; onGoVehicles: () => void; onDone: () => void }) {
+  vehicles, defaultAddress, hasEmail, onGoVehicles, onDone, prefill,
+}: { vehicles: Veh[]; defaultAddress: string; hasEmail: boolean; onGoVehicles: () => void; onDone: () => void; prefill?: { vehicleId?: string; details?: string } }) {
   const router = useRouter();
   const [{ today, last }] = useState(() => ({
     today: isoDate(new Date()),
     last: isoDate(new Date(Date.now() + MAX_BOOKING_DAYS_AHEAD * 86400000)),
   }));
   const reqId = useRef(0);
-  const [f, setF] = useState({ vehicleId: vehicles[0]?.id ?? "", service: "", serviceOther: "", issueDetails: "", date: "", slot: "", address: defaultAddress });
+  const [f, setF] = useState({ vehicleId: prefill?.vehicleId ?? vehicles[0]?.id ?? "", service: "", serviceOther: "", issueDetails: prefill?.details ?? "", date: "", slot: "", address: defaultAddress });
   const [slots, setSlots] = useState<Slots | null>(null);
   const [checking, setChecking] = useState(false);
   const [msg, setMsg] = useState("");

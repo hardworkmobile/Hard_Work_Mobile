@@ -11,7 +11,7 @@ export default async function PortalDashboardLayout({ children }: { children: Re
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-[#1e2833] text-white">
+      <header className="bg-[#1e2833] text-white print:hidden">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2">
             <Wrench className="h-5 w-5 text-[#d4af37]" />

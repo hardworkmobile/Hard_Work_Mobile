@@ -12,6 +12,9 @@ import { PhotoMessenger } from "@/components/work-orders/PhotoMessenger";
 import { EstimatePanel } from "@/components/work-orders/EstimatePanel";
 import { PartsPanel } from "@/components/work-orders/PartsPanel";
 import { MessagesPanel } from "@/components/work-orders/MessagesPanel";
+import { RemindersPanel } from "@/components/work-orders/RemindersPanel";
+import { RecallList } from "@/components/portal/RecallList";
+import { getRecalls } from "@/lib/recalls";
 import { estimateChanged, estimateState } from "@/lib/job-extras";
 import { formatPhone } from "@/lib/utils";
 
@@ -60,6 +63,10 @@ export default async function WorkOrderDetailPage({ params }: Params) {
   if (wo.messages.some((m) => m.fromCustomer && !m.readAt)) {
     await prisma.jobMessage.updateMany({ where: { workOrderId: id, fromCustomer: true, readAt: null }, data: { readAt: new Date() } });
   }
+  const [reminders, recalls] = await Promise.all([
+    prisma.serviceReminder.findMany({ where: { vehicleId: wo.vehicleId }, orderBy: { dueDate: "asc" } }),
+    getRecalls(wo.vehicle.year, wo.vehicle.make, wo.vehicle.model),
+  ]);
   const estState = estimateState(wo);
   const reachable = !!wo.customer.email || wo.customer.smsOptIn;
 
@@ -185,6 +192,12 @@ export default async function WorkOrderDetailPage({ params }: Params) {
             reachable={reachable}
           />
 
+          <RemindersPanel
+            workOrderId={id}
+            mileage={wo.mileageOut ?? wo.mileageIn ?? wo.vehicle.mileage}
+            initial={reminders.map((x) => ({ id: x.id, service: x.service, dueDate: x.dueDate.toISOString(), dueMileage: x.dueMileage, notes: x.notes, sentAt: x.sentAt?.toISOString() ?? null, dismissedAt: x.dismissedAt?.toISOString() ?? null }))}
+          />
+
           {/* Invoice link */}
           {wo.invoice && (
             wo.invoice.status === "VOID" ? (
@@ -240,6 +253,14 @@ export default async function WorkOrderDetailPage({ params }: Params) {
               </div>
             </div>
           </div>
+
+          {/* Safety recalls (NHTSA, by model) */}
+          <details className="rounded-lg border border-gray-200 p-4" open={!!recalls?.some((x) => x.parkIt)}>
+            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-gray-500">
+              Recalls {recalls === null ? "(unavailable)" : recalls.length ? <span className="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-red-700">{recalls.length}</span> : <span className="ml-1 text-green-700">none</span>}
+            </summary>
+            <div className="mt-3"><RecallList recalls={recalls} vin={wo.vehicle.vin} compact /></div>
+          </details>
 
           {/* Schedule & Location */}
           <div className="rounded-lg border border-gray-200 p-4 space-y-2">

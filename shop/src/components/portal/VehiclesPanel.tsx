@@ -9,6 +9,7 @@ export type PortalVehicle = {
   id: string; year: number; make: string; model: string; trim: string | null; vin: string | null;
   licensePlate: string | null; color: string | null; mileage: number | null;
   history: { id: string; number: string; service: string; completedAt: string | null }[];
+  nextService: { service: string; dueDate: string } | null;
 };
 
 export function VehiclesPanel({ vehicles }: { vehicles: PortalVehicle[] }) {
@@ -71,6 +72,13 @@ function VehicleCard({ v }: { v: PortalVehicle }) {
           </div>
         </div>
       )}
+
+      {v.nextService && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Next: <span className="font-semibold">{v.nextService.service}</span> · due {new Date(v.nextService.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
+        </p>
+      )}
+      <Link href={`/portal/dashboard/vehicles/${v.id}`} className="mt-3 inline-block text-sm font-semibold text-[#1e2833] underline">Recalls, upcoming service &amp; full history →</Link>
 
       {v.history.length > 0 && (
         <div className="mt-4 border-t border-gray-100 pt-3">
