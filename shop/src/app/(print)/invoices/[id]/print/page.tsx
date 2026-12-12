@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LineItemType } from "@/generated/prisma";
 import { PrintButton } from "@/components/invoices/PrintButton";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 type Params = { params: Promise<{ id: string }> };
 
 const TYPE_LABELS: Record<LineItemType, string> = {
@@ -22,6 +23,7 @@ function fmtDate(d: Date | string) {
 }
 
 export default async function PrintInvoicePage({ params }: Params) {
+  await requireStaffPage();
   const { id } = await params;
 
   const invoice = await prisma.invoice.findUnique({

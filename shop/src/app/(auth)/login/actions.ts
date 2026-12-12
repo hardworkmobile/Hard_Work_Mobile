@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { encode } from "next-auth/jwt";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 // Must match useSecureCookies: false in auth.config.ts
@@ -16,11 +16,26 @@ export async function loginAction(_: unknown, formData: FormData) {
   if (!email || !password) return "Email and password are required.";
 
   try {
+    // Lock out password guessing: 5 misses per email or 20 per network in 15 minutes.
+    const h = await headers();
+    const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+    const target = email.toLowerCase();
+    const since = new Date(Date.now() - 15 * 60 * 1000);
+    const [byEmail, byIp] = await Promise.all([
+      prisma.loginAttempt.count({ where: { target, createdAt: { gt: since } } }),
+      ip ? prisma.loginAttempt.count({ where: { ip, createdAt: { gt: since } } }) : 0,
+    ]);
+    if (byEmail >= 5 || byIp >= 20) return "Too many failed attempts. Wait 15 minutes and try again.";
+    const failed = async () => {
+      await prisma.loginAttempt.create({ data: { target, ip } });
+      return "Invalid email or password.";
+    };
+
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || !user.active) return "Invalid email or password.";
+    if (!user || !user.active) return failed();
 
     const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) return "Invalid email or password.";
+    if (!valid) return failed();
 
     // Create a JWT in the exact format Auth.js middleware expects.
     // salt must match the cookie name so the middleware can decode it.

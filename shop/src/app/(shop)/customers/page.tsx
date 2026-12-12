@@ -3,11 +3,13 @@ import Link from "next/link";
 import { formatPhone } from "@/lib/utils";
 import { Users, Plus, Search } from "lucide-react";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 interface Props {
   searchParams: Promise<{ q?: string; page?: string }>;
 }
 
 export default async function CustomersPage({ searchParams }: Props) {
+  await requireStaffPage();
   const { q = "", page: pageStr = "1" } = await searchParams;
   const page = Math.max(1, Number(pageStr));
   const limit = 25;

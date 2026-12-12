@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/require-staff";
 import { sendSms, MAX_MMS_MEDIA } from "@/lib/sms";
-import { sendEmail, brandedEmail } from "@/lib/email";
+import { sendEmail, brandedEmail, escapeHtml } from "@/lib/email";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -73,15 +73,15 @@ export async function POST(req: NextRequest, { params }: Params) {
   let emailSent = false;
   if (wo.customer.email) {
     const imgs = photoUrls
-      .map((u) => `<img src="${u}" alt="" style="width:100%;max-width:520px;border-radius:8px;margin:0 0 12px;" />`)
+      .map((u) => `<img src="${escapeHtml(u)}" alt="" style="width:100%;max-width:520px;border-radius:8px;margin:0 0 12px;" />`)
       .join("");
     await sendEmail({
       to: wo.customer.email,
       subject: `Photos from your ${vehicleLabel} — Hard Work Mobile`,
       html: brandedEmail(
-        `Hi ${wo.customer.firstName},`,
-        `<p style="color:#475569;">Here are photos from your ${vehicleLabel} (Work Order ${wo.number}).</p>
-         ${note ? `<p style="color:#475569;white-space:pre-wrap;">${note}</p>` : ""}
+        `Hi ${escapeHtml(wo.customer.firstName)},`,
+        `<p style="color:#475569;">Here are photos from your ${escapeHtml(vehicleLabel)} (Work Order ${wo.number}).</p>
+         ${note ? `<p style="color:#475569;white-space:pre-wrap;">${escapeHtml(note)}</p>` : ""}
          ${imgs}
          <p style="color:#475569;">Questions about what you're seeing? Give us a call:</p>
          <a href="tel:4845933875" style="display:inline-block;background:#d4af37;color:#1e2833;font-weight:700;padding:12px 28px;border-radius:6px;text-decoration:none;font-size:16px;">(484) 593-3875</a>`

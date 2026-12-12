@@ -4,6 +4,7 @@ import { ClipboardList, Plus } from "lucide-react";
 import { WorkOrderStatus } from "@/generated/prisma";
 import { StatusBadge } from "@/components/work-orders/StatusBadge";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 interface Props {
   searchParams: Promise<{ status?: string; page?: string }>;
 }
@@ -19,6 +20,7 @@ const STATUS_TABS: { label: string; value: WorkOrderStatus | "ALL" }[] = [
 ];
 
 export default async function WorkOrdersPage({ searchParams }: Props) {
+  await requireStaffPage();
   const { status: statusParam = "ALL", page: pageStr = "1" } = await searchParams;
   const page = Math.max(1, Number(pageStr));
   const limit = 25;

@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { sendEmail, brandedEmail } from "@/lib/email";
+import { sendEmail, brandedEmail, escapeHtml as esc } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 
 export type NewBooking = {
@@ -49,19 +49,26 @@ export function notifyNewBooking(d: NewBooking) {
     message: `New booking: ${d.name} — ${serviceName}, ${d.vehicleYear} ${d.vehicleMake} ${d.vehicleModel}, ${dateStr} ${timeSlotLabel}. Phone: ${d.phone}`,
   }));
 
+  // Everything below goes into HTML, so customer-typed text is escaped first.
+  const h = {
+    first: esc(firstName), name: esc(d.name), email: esc(d.email), phone: esc(d.phone),
+    make: esc(d.vehicleMake), model: esc(d.vehicleModel), service: esc(serviceName),
+    address: esc(d.serviceAddress), issue: esc(d.issueDetails), year: esc(d.vehicleYear),
+  };
+
   // Email confirmation to the customer
   after(() => sendEmail({
     to: d.email,
     subject: "We Got Your Request — Hard Work Mobile",
     html: brandedEmail(
-      `Thanks, ${firstName}!`,
+      `Thanks, ${h.first}!`,
       `<p style="color:#475569;">We received your booking request and will review it shortly. Here's a summary:</p>
        <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-         <tr><td style="padding:8px 0;color:#94a3b8;width:120px;">Service</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${serviceName}</td></tr>
-         <tr><td style="padding:8px 0;color:#94a3b8;">Vehicle</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${d.vehicleYear} ${d.vehicleMake} ${d.vehicleModel}</td></tr>
+         <tr><td style="padding:8px 0;color:#94a3b8;width:120px;">Service</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${h.service}</td></tr>
+         <tr><td style="padding:8px 0;color:#94a3b8;">Vehicle</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${h.year} ${h.make} ${h.model}</td></tr>
          <tr><td style="padding:8px 0;color:#94a3b8;">Date</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${dateStr}</td></tr>
          <tr><td style="padding:8px 0;color:#94a3b8;">Time</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${timeSlotLabel}</td></tr>
-         <tr><td style="padding:8px 0;color:#94a3b8;">Location</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${d.serviceAddress}</td></tr>
+         <tr><td style="padding:8px 0;color:#94a3b8;">Location</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${h.address}</td></tr>
        </table>
        <p style="color:#475569;">We'll usually call or text within a few hours to confirm your appointment. If you need to reach us sooner:</p>
        <a href="tel:4845933875" style="display:inline-block;background:#d4af37;color:#1e2833;font-weight:700;padding:12px 28px;border-radius:6px;text-decoration:none;font-size:16px;">(484) 593-3875</a>`
@@ -77,18 +84,18 @@ export function notifyNewBooking(d: NewBooking) {
       "New Booking Request",
       `<p style="color:#475569;">A new request just came in from the website:</p>
        <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-         <tr><td style="padding:8px 0;color:#94a3b8;width:120px;">Name</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${d.name}</td></tr>
-         <tr><td style="padding:8px 0;color:#94a3b8;">Phone</td><td style="padding:8px 0;color:#1e2833;font-weight:600;"><a href="tel:${d.phone}" style="color:#1e2833;">${d.phone}</a></td></tr>
-         <tr><td style="padding:8px 0;color:#94a3b8;">Email</td><td style="padding:8px 0;color:#1e2833;font-weight:600;"><a href="mailto:${d.email}" style="color:#1e2833;">${d.email}</a></td></tr>
-         <tr><td style="padding:8px 0;color:#94a3b8;">Service</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${serviceName}</td></tr>
-         <tr><td style="padding:8px 0;color:#94a3b8;">Vehicle</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${d.vehicleYear} ${d.vehicleMake} ${d.vehicleModel}</td></tr>
+         <tr><td style="padding:8px 0;color:#94a3b8;width:120px;">Name</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${h.name}</td></tr>
+         <tr><td style="padding:8px 0;color:#94a3b8;">Phone</td><td style="padding:8px 0;color:#1e2833;font-weight:600;"><a href="tel:${h.phone}" style="color:#1e2833;">${h.phone}</a></td></tr>
+         <tr><td style="padding:8px 0;color:#94a3b8;">Email</td><td style="padding:8px 0;color:#1e2833;font-weight:600;"><a href="mailto:${h.email}" style="color:#1e2833;">${h.email}</a></td></tr>
+         <tr><td style="padding:8px 0;color:#94a3b8;">Service</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${h.service}</td></tr>
+         <tr><td style="padding:8px 0;color:#94a3b8;">Vehicle</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${h.year} ${h.make} ${h.model}</td></tr>
          <tr><td style="padding:8px 0;color:#94a3b8;">Date</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${dateStr}</td></tr>
          <tr><td style="padding:8px 0;color:#94a3b8;">Time</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${timeSlotLabel}</td></tr>
-         <tr><td style="padding:8px 0;color:#94a3b8;">Location</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${d.serviceAddress}</td></tr>
+         <tr><td style="padding:8px 0;color:#94a3b8;">Location</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${h.address}</td></tr>
        </table>
        ${d.issueDetails ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px 16px;margin:0 0 20px;">
          <p style="margin:0 0 4px;font-size:12px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:.05em;">Customer's Description</p>
-         <p style="margin:0;color:#78350f;white-space:pre-wrap;">${d.issueDetails}</p>
+         <p style="margin:0;color:#78350f;white-space:pre-wrap;">${h.issue}</p>
        </div>` : ""}
        <a href="${process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/booking-requests" style="display:inline-block;background:#d4af37;color:#1e2833;font-weight:700;padding:12px 28px;border-radius:6px;text-decoration:none;font-size:16px;">View in Admin →</a>`
     ),

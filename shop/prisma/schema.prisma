@@ -487,3 +487,14 @@ model VerificationCode {
   @@index([ip, createdAt])
   @@index([customerId])
 }
+
+// Failed staff sign-ins, used to lock out password guessing.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  target    String   // lowercased email that was tried
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([target, createdAt])
+  @@index([ip, createdAt])
+}

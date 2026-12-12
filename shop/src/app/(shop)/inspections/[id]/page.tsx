@@ -5,9 +5,11 @@ import { ChevronLeft } from "lucide-react";
 import { InspectionBoard } from "@/components/inspections/InspectionBoard";
 import { INSPECTION_TEMPLATE } from "@/lib/inspection-template";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 type Params = { params: Promise<{ id: string }> };
 
 export default async function InspectionPage({ params }: Params) {
+  await requireStaffPage();
   const { id } = await params;
 
   const inspection = await prisma.inspection.findUnique({

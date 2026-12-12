@@ -22,6 +22,24 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: r2RemotePatterns(),
   },
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // Stops other sites from framing the app (clickjacking on staff screens).
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
+          // Location is used by the en-route tracker; camera by photo capture.
+          { key: "Permissions-Policy", value: "geolocation=(self), camera=(self), microphone=()" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

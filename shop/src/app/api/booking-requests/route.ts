@@ -65,6 +65,19 @@ export async function POST(req: NextRequest) {
   }
   const d = parsed.data;
 
+  // Each request texts and emails the address given, so cap how often one
+  // email or phone can be used, and how fast the form can be hit overall.
+  const now = Date.now();
+  const [sameContact, recentAll] = await Promise.all([
+    prisma.bookingRequest.count({
+      where: { createdAt: { gt: new Date(now - 24 * 60 * 60 * 1000) }, OR: [{ email: d.email.toLowerCase() }, { phone: d.phone }] },
+    }),
+    prisma.bookingRequest.count({ where: { createdAt: { gt: new Date(now - 10 * 60 * 1000) } } }),
+  ]);
+  if (sameContact >= 3 || recentAll >= 20) {
+    return NextResponse.json({ error: "We already have your request. Call (484) 593-3875 if you need anything else." }, { status: 429 });
+  }
+
   // Link to an existing customer by email if one exists.
   const customer = await prisma.customer.findFirst({
     where: { email: d.email.toLowerCase() },

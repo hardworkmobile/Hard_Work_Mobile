@@ -4,6 +4,7 @@ import { FileText } from "lucide-react";
 import { InvoiceStatus } from "@/generated/prisma";
 import { Badge } from "@/components/ui/badge";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 interface Props {
   searchParams: Promise<{ status?: string; page?: string }>;
 }
@@ -32,6 +33,7 @@ function fmt(n: number) {
 }
 
 export default async function InvoicesPage({ searchParams }: Props) {
+  await requireStaffPage();
   const { status: statusParam = "ALL", page: pageStr = "1" } = await searchParams;
   const page = Math.max(1, Number(pageStr));
   const limit = 25;

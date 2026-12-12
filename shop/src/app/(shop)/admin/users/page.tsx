@@ -3,7 +3,9 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { UsersManager } from "@/components/admin/UsersManager";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 export default async function UsersPage() {
+  await requireStaffPage();
   const session = await auth();
   if ((session?.user as { role?: string })?.role !== "ADMIN") redirect("/dashboard");
 

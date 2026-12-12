@@ -4,9 +4,11 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { VehicleForm } from "@/components/vehicles/VehicleForm";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 type Params = { params: Promise<{ id: string }> };
 
 export default async function NewVehiclePage({ params }: Params) {
+  await requireStaffPage();
   const { id } = await params;
 
   const customer = await prisma.customer.findUnique({ where: { id } });

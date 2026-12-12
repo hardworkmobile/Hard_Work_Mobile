@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { Users, ClipboardList, FileText, DollarSign, AlertTriangle, TrendingUp } from "lucide-react";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 function fmt(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 }
@@ -27,6 +28,7 @@ const WO_STATUS_COLOR: Record<string, string> = {
 };
 
 export default async function DashboardPage() {
+  await requireStaffPage();
   const now = new Date();
   const startOfMonth    = new Date(now.getFullYear(), now.getMonth(), 1);
   const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);

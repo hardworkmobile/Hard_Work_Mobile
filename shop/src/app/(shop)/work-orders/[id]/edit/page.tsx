@@ -4,9 +4,11 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { WorkOrderEditForm } from "./WorkOrderEditForm";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 type Params = { params: Promise<{ id: string }> };
 
 export default async function EditWorkOrderPage({ params }: Params) {
+  await requireStaffPage();
   const { id } = await params;
 
   const wo = await prisma.workOrder.findUnique({

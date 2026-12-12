@@ -2,11 +2,13 @@ import { WorkOrderForm } from "@/components/work-orders/WorkOrderForm";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 interface Props {
   searchParams: Promise<{ customerId?: string; vehicleId?: string }>;
 }
 
 export default async function NewWorkOrderPage({ searchParams }: Props) {
+  await requireStaffPage();
   const { customerId, vehicleId } = await searchParams;
 
   return (

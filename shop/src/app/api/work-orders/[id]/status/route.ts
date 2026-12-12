@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { WorkOrderStatus } from "@/generated/prisma";
 import { requireStaff } from "@/lib/require-staff";
 import { createCalendarEvent, deleteCalendarEvent, slotWindow } from "@/lib/google-calendar";
-import { sendEmail, brandedEmail } from "@/lib/email";
+import { sendEmail, brandedEmail, escapeHtml } from "@/lib/email";
 import { buildIcs } from "@/lib/ics";
 
 const SLOT_LABELS: Record<string, string> = {
@@ -81,14 +81,14 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         to: existing.customer.email!,
         subject: "Your Service Appointment is Scheduled — Hard Work Mobile",
         html: brandedEmail(
-          `You're on the schedule, ${existing.customer.firstName}!`,
+          `You're on the schedule, ${escapeHtml(existing.customer.firstName)}!`,
           `<p style="color:#475569;">Your appointment is confirmed. The attached calendar file adds it to your calendar with a reminder.</p>
            <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-             <tr><td style="padding:8px 0;color:#94a3b8;width:120px;">Service</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${existing.description}</td></tr>
-             <tr><td style="padding:8px 0;color:#94a3b8;">Vehicle</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${existing.vehicle.year} ${existing.vehicle.make} ${existing.vehicle.model}</td></tr>
+             <tr><td style="padding:8px 0;color:#94a3b8;width:120px;">Service</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${escapeHtml(existing.description)}</td></tr>
+             <tr><td style="padding:8px 0;color:#94a3b8;">Vehicle</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${existing.vehicle.year} ${escapeHtml(existing.vehicle.make)} ${escapeHtml(existing.vehicle.model)}</td></tr>
              <tr><td style="padding:8px 0;color:#94a3b8;">Date</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${dateStr}</td></tr>
              <tr><td style="padding:8px 0;color:#94a3b8;">Time</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${SLOT_LABELS[slot]}</td></tr>
-             ${existing.serviceLocation ? `<tr><td style="padding:8px 0;color:#94a3b8;">Location</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${existing.serviceLocation}</td></tr>` : ""}
+             ${existing.serviceLocation ? `<tr><td style="padding:8px 0;color:#94a3b8;">Location</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${escapeHtml(existing.serviceLocation)}</td></tr>` : ""}
            </table>
            <p style="color:#475569;">We'll call or text 30 minutes before arrival. Questions or need to reschedule?</p>
            <a href="tel:4845933875" style="display:inline-block;background:#d4af37;color:#1e2833;font-weight:700;padding:12px 28px;border-radius:6px;text-decoration:none;font-size:16px;">(484) 593-3875</a>`

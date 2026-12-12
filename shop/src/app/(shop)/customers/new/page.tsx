@@ -2,7 +2,9 @@ import { CustomerForm } from "@/components/customers/CustomerForm";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 
-export default function NewCustomerPage() {
+import { requireStaffPage } from "@/lib/require-staff-page";
+export default async function NewCustomerPage() {
+  await requireStaffPage();
   return (
     <div className="p-8 max-w-2xl">
       <Link

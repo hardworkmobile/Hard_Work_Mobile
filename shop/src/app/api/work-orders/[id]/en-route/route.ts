@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/require-staff";
 import { geocodeAddress } from "@/lib/geo";
 import { sendSms } from "@/lib/sms";
-import { sendEmail, brandedEmail, appUrl } from "@/lib/email";
+import { sendEmail, brandedEmail, appUrl, escapeHtml } from "@/lib/email";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -57,8 +57,8 @@ export async function POST(_req: NextRequest, { params }: Params) {
       to: wo.customer.email!,
       subject: "Your Mechanic Is On the Way — Hard Work Mobile",
       html: brandedEmail(
-        `We're on the way, ${firstName}!`,
-        `<p style="color:#475569;">Your mechanic is en route for your ${wo.vehicle.year} ${wo.vehicle.make} ${wo.vehicle.model} (${wo.description}). Follow our arrival live:</p>
+        `We're on the way, ${escapeHtml(firstName)}!`,
+        `<p style="color:#475569;">Your mechanic is en route for your ${wo.vehicle.year} ${escapeHtml(wo.vehicle.make)} ${escapeHtml(wo.vehicle.model)} (${escapeHtml(wo.description)}). Follow our arrival live:</p>
          <a href="${trackUrl}" style="display:inline-block;background:#d4af37;color:#1e2833;font-weight:700;padding:12px 28px;border-radius:6px;text-decoration:none;font-size:16px;">Track Your Mechanic</a>
          <p style="color:#475569;margin-top:24px;">Questions? Call or text <a href="tel:4845933875" style="color:#1e2833;font-weight:600;">(484) 593-3875</a>.</p>`
       ),

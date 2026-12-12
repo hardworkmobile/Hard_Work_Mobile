@@ -11,6 +11,7 @@ import { EnRouteTracker } from "@/components/work-orders/EnRouteTracker";
 import { PhotoMessenger } from "@/components/work-orders/PhotoMessenger";
 import { formatPhone } from "@/lib/utils";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 type Params = { params: Promise<{ id: string }> };
 
 const EDITABLE_STATUSES = new Set(["PENDING", "SCHEDULED", "IN_PROGRESS"]);
@@ -22,6 +23,7 @@ const SLOT_LABELS: Record<string, string> = {
 };
 
 export default async function WorkOrderDetailPage({ params }: Params) {
+  await requireStaffPage();
   const { id } = await params;
 
   const wo = await prisma.workOrder.findUnique({

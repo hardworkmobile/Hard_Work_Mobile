@@ -2,7 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { auth } from "@/auth";
 import { requireStaff } from "@/lib/require-staff";
 import { prisma } from "@/lib/db";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, escapeHtml } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { RATE } from "@/lib/marketing";
 
@@ -18,7 +18,8 @@ function formatDate(value: Date | string) {
   });
 }
 
-function declineEmailHtml(firstName: string, service: string, preferredDate: Date | string) {
+function declineEmailHtml(rawFirstName: string, rawService: string, preferredDate: Date | string) {
+  const firstName = escapeHtml(rawFirstName), service = escapeHtml(rawService);
   return `
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
       <div style="background:#1e2833;padding:24px;border-radius:8px 8px 0 0;text-align:center;">

@@ -10,6 +10,7 @@ import { TerminalButton } from "@/components/invoices/TerminalButton";
 import { formatPhone } from "@/lib/utils";
 import { InvoiceStatus, LineItemType } from "@/generated/prisma";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 type Params = { params: Promise<{ id: string }> };
 
 const STATUS_VARIANT: Record<InvoiceStatus, "default" | "success" | "warning" | "destructive" | "info"> = {
@@ -34,6 +35,7 @@ function fmt(n: number) {
 }
 
 export default async function InvoiceDetailPage({ params }: Params) {
+  await requireStaffPage();
   const { id } = await params;
 
   const invoice = await prisma.invoice.findUnique({

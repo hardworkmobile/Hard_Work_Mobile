@@ -4,9 +4,11 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { CustomerForm } from "@/components/customers/CustomerForm";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 type Params = { params: Promise<{ id: string }> };
 
 export default async function EditCustomerPage({ params }: Params) {
+  await requireStaffPage();
   const { id } = await params;
 
   const customer = await prisma.customer.findUnique({ where: { id } });

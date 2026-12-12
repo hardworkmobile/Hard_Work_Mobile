@@ -2,7 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { auth } from "@/auth";
 import { requireStaff } from "@/lib/require-staff";
 import { prisma } from "@/lib/db";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, escapeHtml } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { slotWindow, createCalendarEvent } from "@/lib/google-calendar";
 import { buildIcs } from "@/lib/ics";
@@ -56,7 +56,10 @@ function approvalEmailHtml(params: {
   preferredTimeSlot: PreferredTimeSlot;
   serviceAddress: string;
 }) {
-  const { firstName, woNumber, vehicleYear, vehicleMake, vehicleModel, service, preferredDate, preferredTimeSlot, serviceAddress } = params;
+  const e = (v: string | number) => escapeHtml(v);
+  const { preferredDate, preferredTimeSlot } = params;
+  const firstName = e(params.firstName), woNumber = e(params.woNumber), vehicleYear = e(params.vehicleYear);
+  const vehicleMake = e(params.vehicleMake), vehicleModel = e(params.vehicleModel), service = e(params.service), serviceAddress = e(params.serviceAddress);
   return `
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
       <div style="background:#1e2833;padding:24px;border-radius:8px 8px 0 0;text-align:center;">

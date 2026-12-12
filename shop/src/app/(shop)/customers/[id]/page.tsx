@@ -16,6 +16,7 @@ import {
 import { WorkOrderStatus } from "@/generated/prisma";
 import { DeleteCustomerButton } from "./DeleteCustomerButton";
 
+import { requireStaffPage } from "@/lib/require-staff-page";
 type Params = { params: Promise<{ id: string }> };
 
 const statusVariant: Record<WorkOrderStatus, "default" | "success" | "warning" | "destructive" | "info"> = {
@@ -29,6 +30,7 @@ const statusVariant: Record<WorkOrderStatus, "default" | "success" | "warning" |
 };
 
 export default async function CustomerDetailPage({ params }: Params) {
+  await requireStaffPage();
   const { id } = await params;
 
   const customer = await prisma.customer.findUnique({

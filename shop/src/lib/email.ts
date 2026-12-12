@@ -42,6 +42,11 @@ export async function sendEmail(opts: {
   }
 }
 
+// Escape text that came from a customer or a form before putting it in email HTML.
+export function escapeHtml(s: string | number | null | undefined) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
 export function brandedEmail(heading: string, bodyHtml: string) {
   return `
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
