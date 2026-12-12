@@ -7,33 +7,25 @@ export const metadata = { title: "My Account — Hard Work Mobile" };
 export const dynamic = "force-dynamic";
 
 const WO_STATUS: Record<string, string> = {
-  PENDING: "Pending",
-  SCHEDULED: "Scheduled",
-  IN_PROGRESS: "In Progress",
-  COMPLETED: "Complete",
-  INVOICED: "Complete",
-  PAID: "Complete",
-  CANCELLED: "Cancelled",
+  PENDING: "Pending", SCHEDULED: "Scheduled", IN_PROGRESS: "In Progress",
+  COMPLETED: "Complete", INVOICED: "Complete", PAID: "Complete", CANCELLED: "Cancelled",
 };
-
 const BR_STATUS: Record<string, string> = {
-  NEW: "Submitted",
-  CONTACTED: "Contacted",
-  SCHEDULED: "Scheduled",
-  COMPLETED: "Completed",
-  CONVERTED: "Confirmed",
-  DECLINED: "Declined",
-  CANCELLED: "Cancelled",
+  NEW: "Submitted", CONTACTED: "Contacted", SCHEDULED: "Scheduled", COMPLETED: "Completed",
+  CONVERTED: "Confirmed", DECLINED: "Declined", CANCELLED: "Cancelled",
 };
+const TABS = ["jobs", "book", "requests", "invoices", "vehicles", "account", "reviews"];
 
-export default async function PortalDashboardPage() {
+export default async function PortalDashboardPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const session = await auth();
-  const u = session?.user as { id?: string; name?: string; userType?: string } | undefined;
+  const u = session?.user as { id?: string; userType?: string } | undefined;
   if (!u?.id || u.userType !== "customer") redirect("/portal/login");
+  const { tab } = await searchParams;
 
   const customer = await prisma.customer.findUnique({
     where: { id: u.id },
-    include: {
+    select: {
+      firstName: true, lastName: true, email: true, phone: true, address: true, city: true, state: true, zip: true, smsOptIn: true,
       vehicles: { orderBy: { createdAt: "desc" } },
       workOrders: { orderBy: { createdAt: "desc" }, include: { vehicle: true } },
       invoices: { orderBy: { createdAt: "desc" }, include: { workOrder: { select: { description: true } } } },
@@ -42,38 +34,33 @@ export default async function PortalDashboardPage() {
   });
   if (!customer) redirect("/portal/login");
 
-  const jobs = customer.workOrders
-    .filter((w) => w.status !== "CANCELLED")
-    .map((w) => ({
-      id: w.id,
-      number: w.number,
-      service: w.description,
-      vehicle: `${w.vehicle.year} ${w.vehicle.make} ${w.vehicle.model}`,
-      status: WO_STATUS[w.status] ?? w.status,
-      scheduledAt: w.scheduledAt?.toISOString() ?? null,
-      completedAt: w.completedAt?.toISOString() ?? null,
-      createdAt: w.createdAt.toISOString(),
-    }));
+  const visibleJobs = customer.workOrders.filter((w) => w.status !== "CANCELLED");
+  const jobs = visibleJobs.map((w) => ({
+    id: w.id,
+    number: w.number,
+    service: w.description,
+    vehicle: `${w.vehicle.year} ${w.vehicle.make} ${w.vehicle.model}`,
+    status: WO_STATUS[w.status] ?? w.status,
+    scheduledAt: w.scheduledAt?.toISOString() ?? null,
+    completedAt: w.completedAt?.toISOString() ?? null,
+    createdAt: w.createdAt.toISOString(),
+    enRoute: !!w.enRouteAt && !w.completedAt && w.status !== "COMPLETED" && w.status !== "INVOICED" && w.status !== "PAID",
+  }));
 
   const vehicles = customer.vehicles.map((v) => ({
-    id: v.id,
-    label: `${v.year} ${v.make} ${v.model}`,
-    vin: v.vin,
-    color: v.color,
-    mileage: v.mileage,
+    id: v.id, year: v.year, make: v.make, model: v.model, trim: v.trim, vin: v.vin,
+    licensePlate: v.licensePlate, color: v.color, mileage: v.mileage,
+    history: visibleJobs
+      .filter((w) => w.vehicleId === v.id && ["COMPLETED", "INVOICED", "PAID"].includes(w.status))
+      .slice(0, 5)
+      .map((w) => ({ id: w.id, number: w.number, service: w.description, completedAt: w.completedAt?.toISOString() ?? null })),
   }));
 
   const invoices = customer.invoices
     .filter((i) => i.status !== "DRAFT" && i.status !== "VOID")
     .map((i) => ({
-      id: i.id,
-      number: i.number,
-      service: i.workOrder?.description ?? "",
-      total: i.total,
-      status: i.status,
-      squareInvoiceUrl: i.squareInvoiceUrl,
-      paidAt: i.paidAt?.toISOString() ?? null,
-      sentAt: i.sentAt?.toISOString() ?? null,
+      id: i.id, number: i.number, service: i.workOrder?.description ?? "", total: i.total, status: i.status,
+      squareInvoiceUrl: i.squareInvoiceUrl, paidAt: i.paidAt?.toISOString() ?? null, sentAt: i.sentAt?.toISOString() ?? null,
     }));
 
   const requests = customer.bookingRequests.map((b) => ({
@@ -85,9 +72,15 @@ export default async function PortalDashboardPage() {
     createdAt: b.createdAt.toISOString(),
   }));
 
+  const profile = {
+    firstName: customer.firstName, lastName: customer.lastName, email: customer.email, phone: customer.phone,
+    address: customer.address, city: customer.city, state: customer.state, zip: customer.zip, smsOptIn: customer.smsOptIn,
+  };
+
   return (
     <PortalDashboard
-      firstName={customer.firstName}
+      initialTab={tab && TABS.includes(tab) ? tab : "jobs"}
+      profile={profile}
       jobs={jobs}
       vehicles={vehicles}
       invoices={invoices}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { requireStaff } from "@/lib/require-staff";
 import { squareClient, squareLocationId } from "@/lib/square";
 
 function squareError(err: unknown) {
@@ -14,7 +15,7 @@ function squareError(err: unknown) {
 // A terminal only appears here after signing in with a device code — see POST.
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!requireStaff(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   // Convenience: /api/square/devices?create=1 generates a pairing code from
   // a browser (POST is awkward on a phone).
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
 // (Settings → sign out → "Use a device code") to pair it to the Terminal API.
 export async function POST() {
   const session = await auth();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!requireStaff(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   return createDeviceCode();
 }

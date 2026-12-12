@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { auth } from "@/auth";
+import { requireStaff } from "@/lib/require-staff";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
@@ -46,7 +47,7 @@ function declineEmailHtml(firstName: string, service: string, preferredDate: Dat
 
 export async function POST(_req: NextRequest, { params }: Params) {
   const session = await auth();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!requireStaff(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
 

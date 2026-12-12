@@ -77,11 +77,13 @@ model Vehicle {
   color        String?
   mileage      Int?
   notes        String?
+  addedByCustomer Boolean @default(false) // true when the customer added it from the portal
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
   workOrders WorkOrder[]
+  bookingRequests BookingRequest[]
 
   @@index([customerId])
   @@index([vin])
@@ -335,10 +337,12 @@ model BookingRequest {
   smsOptIn          Boolean             @default(false)
   status            BookingRequestStatus @default(NEW)
   customerId        String?             // linked once a portal customer is matched/created
+  vehicleId         String?             // set when booked from the portal against a saved vehicle
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
   customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  vehicle  Vehicle?  @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([email])
@@ -453,4 +457,33 @@ enum QuoteStatus {
   IN_PROGRESS
   COMPLETED
   CANCELLED
+}
+
+
+// ─── Portal one-time codes ────────────────────────────────────────────────────
+// Customer sign-in and contact-change verification. Only an HMAC of the code is
+// stored; each code expires quickly and allows a handful of wrong guesses.
+
+enum VerificationPurpose {
+  LOGIN
+  EMAIL_CHANGE
+  PHONE_CHANGE
+}
+
+model VerificationCode {
+  id         String              @id @default(cuid())
+  purpose    VerificationPurpose
+  target     String              // email (lowercased) or phone digits the code was sent to
+  customerId String?             // null for a brand-new email that has no customer yet
+  payload    String?             // the new value, for contact changes
+  codeHash   String
+  attempts   Int                 @default(0)
+  ip         String?
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime            @default(now())
+
+  @@index([target, createdAt])
+  @@index([ip, createdAt])
+  @@index([customerId])
 }

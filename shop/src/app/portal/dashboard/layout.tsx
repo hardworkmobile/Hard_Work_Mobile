@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Wrench } from "lucide-react";
 import { auth } from "@/auth";
-import { signOutCustomerAction } from "@/app/portal/actions";
+import { SignOutButton } from "@/components/portal/SignOutButton";
 
 export default async function PortalDashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -19,11 +19,7 @@ export default async function PortalDashboardLayout({ children }: { children: Re
           </Link>
           <div className="flex items-center gap-4">
             <span className="hidden text-sm text-gray-300 sm:inline">{user.name}</span>
-            <form action={signOutCustomerAction}>
-              <button type="submit" className="rounded-md border border-white/25 px-3 py-1.5 text-sm font-medium text-white hover:border-[#d4af37] hover:text-[#d4af37]">
-                Sign Out
-              </button>
-            </form>
+            <SignOutButton />
           </div>
         </div>
       </header>

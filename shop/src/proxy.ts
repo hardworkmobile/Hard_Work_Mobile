@@ -19,6 +19,7 @@ const STAFF_PREFIXES = [
 // Portal auth pages must stay reachable while logged out.
 const PORTAL_AUTH_PAGES = [
   "/portal/login",
+  "/portal/welcome",
   "/portal/register",
   "/portal/forgot-password",
   "/portal/reset-password",
