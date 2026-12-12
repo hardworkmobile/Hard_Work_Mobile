@@ -27,7 +27,14 @@ export default async function PortalDashboardPage({ searchParams }: { searchPara
     select: {
       firstName: true, lastName: true, email: true, phone: true, address: true, city: true, state: true, zip: true, smsOptIn: true,
       vehicles: { orderBy: { createdAt: "desc" } },
-      workOrders: { orderBy: { createdAt: "desc" }, include: { vehicle: true } },
+      workOrders: {
+        orderBy: { createdAt: "desc" },
+        include: {
+          vehicle: true,
+          parts: { select: { haveIt: true } },
+          messages: { where: { fromCustomer: false, readAt: null }, select: { id: true } },
+        },
+      },
       invoices: { orderBy: { createdAt: "desc" }, include: { workOrder: { select: { description: true } } } },
       bookingRequests: { orderBy: { createdAt: "desc" } },
     },
@@ -45,6 +52,9 @@ export default async function PortalDashboardPage({ searchParams }: { searchPara
     completedAt: w.completedAt?.toISOString() ?? null,
     createdAt: w.createdAt.toISOString(),
     enRoute: !!w.enRouteAt && !w.completedAt && w.status !== "COMPLETED" && w.status !== "INVOICED" && w.status !== "PAID",
+    estimatePending: !!w.estimateSentAt && !w.estimateApprovedAt && !w.estimateDeclinedAt,
+    partsNeeded: ["COMPLETED", "INVOICED", "PAID"].includes(w.status) ? 0 : w.parts.filter((p) => !p.haveIt).length,
+    unread: w.messages.length,
   }));
 
   const vehicles = customer.vehicles.map((v) => ({
@@ -68,6 +78,8 @@ export default async function PortalDashboardPage({ searchParams }: { searchPara
     service: b.service === "Other" ? `Other — ${b.serviceOther ?? ""}` : b.service,
     vehicle: `${b.vehicleYear} ${b.vehicleMake} ${b.vehicleModel}`,
     status: BR_STATUS[b.status] ?? b.status,
+    open: b.status === "NEW" || b.status === "CONTACTED",
+    slot: b.preferredTimeSlot,
     preferredDate: b.preferredDate.toISOString(),
     createdAt: b.createdAt.toISOString(),
   }));

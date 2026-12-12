@@ -4,13 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { TestimonialForm } from "@/components/public/TestimonialForm";
 import { VehiclesPanel, type PortalVehicle } from "./VehiclesPanel";
+import { RequestActions } from "./RequestActions";
 import { BookingPanel } from "./BookingPanel";
 import { AccountPanel, type PortalProfile } from "./AccountPanel";
 import { Badge, fmtDate, money, cardCls } from "./ui";
 
-export type PortalJob = { id: string; number: string; service: string; vehicle: string; status: string; scheduledAt: string | null; completedAt: string | null; createdAt: string; enRoute: boolean };
+export type PortalJob = { id: string; number: string; service: string; vehicle: string; status: string; scheduledAt: string | null; completedAt: string | null; createdAt: string; enRoute: boolean; estimatePending: boolean; partsNeeded: number; unread: number };
 export type PortalInvoice = { id: string; number: string; service: string; total: number; status: string; squareInvoiceUrl: string | null; paidAt: string | null; sentAt: string | null };
-export type PortalRequest = { id: string; service: string; vehicle: string; status: string; preferredDate: string; createdAt: string };
+export type PortalRequest = { id: string; service: string; vehicle: string; status: string; open: boolean; slot: string; preferredDate: string; createdAt: string };
 
 function Empty({ icon, title, subtitle }: { icon: string; title: string; subtitle: string }) {
   return (
@@ -75,9 +76,16 @@ export function PortalDashboard({
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-4 text-xs text-gray-400">
                     <span>{j.number}</span>
-                    <span>{j.status === "Complete" ? `Completed ${fmtDate(j.completedAt)}` : j.scheduledAt ? `Scheduled ${fmtDate(j.scheduledAt)}` : `Created ${fmtDate(j.createdAt)}`}</span>
+                    <span>{j.status === "Complete" ? `Completed ${fmtDate(j.completedAt)}` : j.scheduledAt ? `Appointment ${fmtDate(j.scheduledAt, true)}` : `Created ${fmtDate(j.createdAt)}`}</span>
                     {j.enRoute && <span className="font-semibold text-blue-600">On the way</span>}
                   </div>
+                  {(j.estimatePending || j.partsNeeded > 0 || j.unread > 0) && (
+                    <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
+                      {j.estimatePending && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">Estimate needs approval</span>}
+                      {j.partsNeeded > 0 && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-blue-700">{j.partsNeeded} part{j.partsNeeded > 1 ? "s" : ""} to get</span>}
+                      {j.unread > 0 && <span className="rounded-full bg-[#1e2833] px-2 py-0.5 text-white">{j.unread} new message{j.unread > 1 ? "s" : ""}</span>}
+                    </div>
+                  )}
                 </Link>
               ))}
             </div>
@@ -106,7 +114,8 @@ export function PortalDashboard({
                     </div>
                     <Badge status={r.status} />
                   </div>
-                  <p className="mt-2 text-xs text-gray-400">Preferred {fmtDate(r.preferredDate, true)} · Submitted {fmtDate(r.createdAt)}</p>
+                  <p className="mt-2 text-xs text-gray-400">Preferred {fmtDate(r.preferredDate, true)}{r.slot ? ` · ${r.slot.charAt(0) + r.slot.slice(1).toLowerCase()}` : ""} · Submitted {fmtDate(r.createdAt)}</p>
+                  {r.open && <RequestActions id={r.id} />}
                 </div>
               ))}
             </div>

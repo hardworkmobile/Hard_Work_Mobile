@@ -18,3 +18,7 @@ export const PORTAL_SLOTS = [
 
 export const MAX_BOOKING_DAYS_AHEAD = 90;
 export const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
+
+// Customers can reschedule or cancel a confirmed appointment on their own only
+// up to this many hours before it starts; inside the window they call.
+export const CHANGE_CUTOFF_HOURS = 24;

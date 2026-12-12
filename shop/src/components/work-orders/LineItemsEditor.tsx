@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ function fmt(n: number) {
 }
 
 export function LineItemsEditor({ workOrderId, initialItems, editable }: Props) {
+  const router = useRouter();
   const [items, setItems] = useState<LineItem[]>(initialItems);
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -76,6 +78,7 @@ export function LineItemsEditor({ workOrderId, initialItems, editable }: Props) 
       setItems((prev) => [...prev, item]);
       setDraft({ type: "LABOR", description: "", partNumber: "", quantity: "1", unitPrice: String(DEFAULT_LABOR_RATE) });
       setAdding(false);
+      router.refresh();
     }
     setSaving(false);
   }
@@ -83,7 +86,7 @@ export function LineItemsEditor({ workOrderId, initialItems, editable }: Props) 
   async function deleteItem(id: string) {
     if (!confirm("Remove this line item?")) return;
     const res = await fetch(`/api/work-orders/${workOrderId}/line-items/${id}`, { method: "DELETE" });
-    if (res.ok) setItems((prev) => prev.filter((i) => i.id !== id));
+    if (res.ok) { setItems((prev) => prev.filter((i) => i.id !== id)); router.refresh(); }
   }
 
   // When type changes, preset unit price

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { currentCustomerId } from "@/lib/portal-session";
-import { getBusySlotsForDate } from "@/lib/google-calendar";
+import { busyFor } from "@/lib/job-schedule";
 import { notifyNewBooking } from "@/lib/booking-notify";
 import { MAX_BOOKING_DAYS_AHEAD, PORTAL_SERVICES } from "@/lib/portal-config";
 import type { PreferredTimeSlot } from "@/generated/prisma";
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
   if (open >= MAX_OPEN_REQUESTS) return fail("You have several requests waiting. Call us to add another.", 429);
 
   const [y, m, day] = d.preferredDate.split("-").map(Number);
-  const busy = await getBusySlotsForDate({ year: y, month: m, day });
+  const busy = await busyFor({ year: y, month: m, day });
   if (!busy) return fail("We can't check the calendar right now. Please call us to book.", 503);
   const key = d.preferredTimeSlot.toUpperCase() as "MORNING" | "AFTERNOON" | "EVENING";
   if (busy[key]) return fail("That time was just taken. Pick another slot.", 409);

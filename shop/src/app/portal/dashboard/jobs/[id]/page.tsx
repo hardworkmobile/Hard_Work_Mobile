@@ -3,6 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { Badge, fmtDate, fmtDateTime, money } from "@/components/portal/ui";
+import { EstimateCard } from "@/components/portal/EstimateCard";
+import { PartsChecklist } from "@/components/portal/PartsChecklist";
+import { JobMessages } from "@/components/portal/JobMessages";
+import { AppointmentActions } from "@/components/portal/AppointmentActions";
+import { estimateState, type EstimateItem } from "@/lib/job-extras";
+import { changeRule, SLOT_LABEL } from "@/lib/job-schedule";
 
 export const metadata = { title: "Job — Hard Work Mobile", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -31,6 +37,11 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
       id: true, number: true, status: true, description: true, diagnosis: true, workPerformed: true,
       recommendations: true, customerNotes: true, serviceLocation: true,
       scheduledAt: true, enRouteAt: true, startedAt: true, completedAt: true, createdAt: true, trackingToken: true,
+      scheduledTimeSlot: true,
+      estimateSentAt: true, estimateItems: true, estimateSubtotal: true, estimateTax: true, estimateTotal: true,
+      estimateApprovedAt: true, estimateApprovedName: true, estimateDeclinedAt: true, estimateDeclineReason: true,
+      parts: { orderBy: { createdAt: "asc" }, select: { id: true, name: true, partNumber: true, quantity: true, notes: true, link: true, haveIt: true } },
+      messages: { orderBy: { createdAt: "asc" }, select: { id: true, fromCustomer: true, body: true, createdAt: true, readAt: true } },
       vehicle: { select: { year: true, make: true, model: true } },
       lineItems: { orderBy: { createdAt: "asc" }, select: { id: true, type: true, description: true, quantity: true, unitPrice: true, total: true } },
       photos: { orderBy: { createdAt: "asc" }, select: { id: true, url: true, caption: true } },
@@ -49,6 +60,13 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
   });
   if (!job || job.status === "CANCELLED") notFound();
 
+  // Viewing the job counts as reading the shop's replies.
+  if (job.messages.some((m) => !m.fromCustomer && !m.readAt)) {
+    await prisma.workOrder.update({ where: { id: job.id }, data: { messages: { updateMany: { where: { fromCustomer: false, readAt: null }, data: { readAt: new Date() } } } } });
+  }
+  const est = estimateState(job);
+  const rule = changeRule(job);
+
   const status = STATUS[job.status] ?? job.status;
   const done = ["COMPLETED", "INVOICED", "PAID"].includes(job.status);
   const invoice = job.invoice && !["DRAFT", "VOID"].includes(job.invoice.status) ? job.invoice : null;
@@ -56,7 +74,7 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
 
   const steps = [
     { label: "Requested", at: job.createdAt },
-    { label: "Scheduled", at: job.scheduledAt },
+    { label: "Scheduled", at: job.scheduledAt, day: true },
     { label: "On the way", at: job.enRouteAt },
     { label: "Work started", at: job.startedAt },
     { label: "Completed", at: job.completedAt },
@@ -85,18 +103,40 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
         </Link>
       )}
 
+      {est !== "none" && (
+        <EstimateCard
+          jobId={job.id}
+          state={est}
+          sentAt={job.estimateSentAt!.toISOString()}
+          items={(job.estimateItems as EstimateItem[] | null) ?? []}
+          subtotal={job.estimateSubtotal ?? 0}
+          tax={job.estimateTax ?? 0}
+          total={job.estimateTotal ?? 0}
+          approvedName={job.estimateApprovedName}
+          decidedAt={(job.estimateApprovedAt ?? job.estimateDeclinedAt)?.toISOString() ?? null}
+          declineReason={job.estimateDeclineReason}
+        />
+      )}
+
+      {job.parts.length > 0 && <PartsChecklist jobId={job.id} initialParts={job.parts} readOnly={done} />}
+
       <section className="mt-5 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
         <ol className="space-y-2.5">
           {steps.map((s) => (
             <li key={s.label} className="flex items-center gap-3 text-sm">
               <span className={`h-2.5 w-2.5 rounded-full ${s.at ? "bg-[#d4af37]" : "bg-gray-200"}`} />
               <span className={s.at ? "font-medium text-gray-900" : "text-gray-400"}>{s.label}</span>
-              <span className="ml-auto text-xs text-gray-400">{s.at ? fmtDateTime(s.at) : ""}</span>
+              <span className="ml-auto text-xs text-gray-400">{s.at ? ("day" in s && s.day ? fmtDate(s.at, true) : fmtDateTime(s.at)) : ""}</span>
             </li>
           ))}
         </ol>
         {job.serviceLocation && <p className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">Service location: {job.serviceLocation}</p>}
+        {job.scheduledAt && job.scheduledTimeSlot && !done && (
+          <p className="mt-2 text-sm font-medium text-gray-900">Appointment: {fmtDate(job.scheduledAt, true)} · {SLOT_LABEL[job.scheduledTimeSlot]}</p>
+        )}
       </section>
+
+      {!done && <AppointmentActions jobId={job.id} canReschedule={rule.canReschedule} canCancel={rule.canCancel} reason={rule.reason} />}
 
       {(job.diagnosis || job.workPerformed || job.recommendations || job.customerNotes) && (
         <section className="mt-4 space-y-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -178,7 +218,9 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
           <Link href={`/portal/dashboard/invoices/${invoice.id}`} className="mt-2 inline-block text-sm font-medium text-[#1e2833] hover:underline">View invoice {invoice.number} →</Link>
         </section>
       )}
-      <p className="mt-6 text-xs text-gray-400">Scheduled {fmtDate(job.scheduledAt)} · Questions? Call (484) 593-3875</p>
+      <JobMessages jobId={job.id} initialMessages={job.messages.map((m) => ({ id: m.id, fromCustomer: m.fromCustomer, body: m.body, createdAt: m.createdAt.toISOString() }))} />
+
+      <p className="mt-6 text-xs text-gray-400">{job.scheduledAt ? `Appointment ${fmtDate(job.scheduledAt, true)} · ` : ""}Questions? Call (484) 593-3875</p>
     </div>
   );
 }

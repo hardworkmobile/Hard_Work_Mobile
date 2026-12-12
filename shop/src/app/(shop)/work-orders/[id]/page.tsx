@@ -9,6 +9,10 @@ import { WorkOrderNotes } from "./WorkOrderNotes";
 import { StartInspectionButton } from "@/components/inspections/StartInspectionButton";
 import { EnRouteTracker } from "@/components/work-orders/EnRouteTracker";
 import { PhotoMessenger } from "@/components/work-orders/PhotoMessenger";
+import { EstimatePanel } from "@/components/work-orders/EstimatePanel";
+import { PartsPanel } from "@/components/work-orders/PartsPanel";
+import { MessagesPanel } from "@/components/work-orders/MessagesPanel";
+import { estimateChanged, estimateState } from "@/lib/job-extras";
 import { formatPhone } from "@/lib/utils";
 
 import { requireStaffPage } from "@/lib/require-staff-page";
@@ -34,6 +38,8 @@ export default async function WorkOrderDetailPage({ params }: Params) {
       lineItems: { orderBy: [{ type: "asc" }, { createdAt: "asc" }] },
       invoice: { select: { id: true, status: true, total: true } },
       photos: { orderBy: { createdAt: "asc" } },
+      parts: { orderBy: { createdAt: "asc" } },
+      messages: { orderBy: { createdAt: "asc" } },
       inspection: {
         select: {
           id: true,
@@ -49,6 +55,13 @@ export default async function WorkOrderDetailPage({ params }: Params) {
   if (!wo) notFound();
 
   const editable = EDITABLE_STATUSES.has(wo.status);
+
+  // Opening the job counts as reading the customer's messages.
+  if (wo.messages.some((m) => m.fromCustomer && !m.readAt)) {
+    await prisma.jobMessage.updateMany({ where: { workOrderId: id, fromCustomer: true, readAt: null }, data: { readAt: new Date() } });
+  }
+  const estState = estimateState(wo);
+  const reachable = !!wo.customer.email || wo.customer.smsOptIn;
 
   // Both job photos and inspection photos can be texted to the customer.
   const sendablePhotos = [
@@ -136,6 +149,26 @@ export default async function WorkOrderDetailPage({ params }: Params) {
             />
           </section>
 
+          <EstimatePanel
+            workOrderId={id}
+            state={estState}
+            sentAt={wo.estimateSentAt?.toISOString() ?? null}
+            total={wo.estimateTotal}
+            approvedName={wo.estimateApprovedName}
+            decidedAt={(wo.estimateApprovedAt ?? wo.estimateDeclinedAt)?.toISOString() ?? null}
+            declineReason={wo.estimateDeclineReason}
+            changed={estState !== "none" && estimateChanged(wo.lineItems, wo.estimateItems)}
+            hasItems={wo.lineItems.length > 0}
+            reachable={reachable}
+            closed={!editable}
+          />
+
+          <PartsPanel
+            workOrderId={id}
+            initialParts={wo.parts.map((p) => ({ id: p.id, name: p.name, partNumber: p.partNumber, quantity: p.quantity, notes: p.notes, link: p.link, haveIt: p.haveIt }))}
+            editable={wo.status !== "CANCELLED"}
+          />
+
           {/* Photos to text/email the customer */}
           <PhotoMessenger
             workOrderId={id}
@@ -143,6 +176,13 @@ export default async function WorkOrderDetailPage({ params }: Params) {
             customerFirstName={wo.customer.firstName}
             smsOptIn={wo.customer.smsOptIn}
             hasEmail={!!wo.customer.email}
+          />
+
+          <MessagesPanel
+            workOrderId={id}
+            initialMessages={wo.messages.map((m) => ({ id: m.id, fromCustomer: m.fromCustomer, body: m.body, createdAt: m.createdAt.toISOString() }))}
+            customerFirstName={wo.customer.firstName}
+            reachable={reachable}
           />
 
           {/* Invoice link */}
@@ -207,9 +247,8 @@ export default async function WorkOrderDetailPage({ params }: Params) {
             {wo.scheduledAt && (
               <p className="flex items-center gap-1.5 text-sm text-gray-700">
                 <Clock className="h-3.5 w-3.5 text-gray-400" />
-                {new Date(wo.scheduledAt).toLocaleString(undefined, {
-                  weekday: "short", month: "short", day: "numeric",
-                  hour: "numeric", minute: "2-digit",
+                {new Date(wo.scheduledAt).toLocaleDateString(undefined, {
+                  weekday: "short", month: "short", day: "numeric", timeZone: "UTC",
                 })}
                 {wo.scheduledTimeSlot && (
                   <span className="text-gray-400">({SLOT_LABELS[wo.scheduledTimeSlot]})</span>

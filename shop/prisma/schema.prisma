@@ -123,6 +123,19 @@ model WorkOrder {
   mileageOut      Int?
   internalNotes   String?
   customerNotes   String?
+
+  // Estimate the customer approves in the portal. estimateItems is a snapshot of
+  // the line items at the moment it was sent, so approval covers exactly that.
+  estimateSentAt        DateTime?
+  estimateItems         Json?
+  estimateSubtotal      Float?
+  estimateTax           Float?
+  estimateTotal         Float?
+  estimateApprovedAt    DateTime?
+  estimateApprovedName  String?
+  estimateApprovedIp    String?
+  estimateDeclinedAt    DateTime?
+  estimateDeclineReason String?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
@@ -132,6 +145,8 @@ model WorkOrder {
   invoice    Invoice?
   inspection Inspection?
   photos     WorkOrderPhoto[]
+  parts      JobPart[]
+  messages   JobMessage[]
 
   @@index([customerId])
   @@index([vehicleId])
@@ -497,4 +512,37 @@ model LoginAttempt {
 
   @@index([target, createdAt])
   @@index([ip, createdAt])
+}
+
+// Parts the customer buys for a job (customers source their own parts).
+model JobPart {
+  id          String    @id @default(cuid())
+  workOrderId String
+  name        String
+  partNumber  String?
+  quantity    Int       @default(1)
+  notes       String?
+  link        String?   // where to buy, http(s) only
+  haveIt      Boolean   @default(false) // customer ticked "I have it"
+  haveItAt    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([workOrderId])
+}
+
+// Messages between the customer and the shop about one job.
+model JobMessage {
+  id           String    @id @default(cuid())
+  workOrderId  String
+  fromCustomer Boolean
+  body         String
+  readAt       DateTime? // when the other side saw it
+  createdAt    DateTime  @default(now())
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([workOrderId, createdAt])
 }

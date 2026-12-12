@@ -115,7 +115,7 @@ export default async function WorkOrdersPage({ searchParams }: Props) {
                 )}
                 {wo.scheduledAt && (
                   <p className="text-xs text-gray-400 mt-2">
-                    {new Date(wo.scheduledAt).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                    {new Date(wo.scheduledAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}
                   </p>
                 )}
               </Link>
@@ -152,7 +152,7 @@ export default async function WorkOrdersPage({ searchParams }: Props) {
                     <td className="px-4 py-3 max-w-[240px] truncate text-gray-600">{wo.description}</td>
                     <td className="px-4 py-3 text-gray-500">
                       {wo.scheduledAt
-                        ? new Date(wo.scheduledAt).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+                        ? new Date(wo.scheduledAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
                         : "—"}
                     </td>
                     <td className="px-4 py-3">

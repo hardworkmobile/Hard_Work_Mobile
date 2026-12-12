@@ -8,7 +8,7 @@ import { sendSms } from "@/lib/sms";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string; extra?: Record<string, unknown> };
 
-const PA_SALES_TAX = 0.06;
+export const PA_SALES_TAX = 0.06;
 
 async function nextInvoiceNumber(): Promise<string> {
   const now = new Date();
