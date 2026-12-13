@@ -3,6 +3,7 @@ import { Icon } from "@/components/public/Icon";
 import BookingRequestForm from "@/components/public/BookingRequestForm";
 import { TrustSignals } from "@/components/public/TrustSignals";
 import { SERVICES, PHONE, PHONE_HREF, RATE } from "@/lib/marketing";
+import { FeaturedShocks } from "@/components/public/FeaturedShocks";
 
 export default function HomePage() {
   return (
@@ -53,7 +54,8 @@ export default function HomePage() {
           Diagnostics, brakes, engines, suspension, electrical, and scheduled maintenance — all
           performed at your location.
         </p>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <FeaturedShocks className="mt-10" />
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {SERVICES.map((s) => (
             <Link
               key={s.slug}

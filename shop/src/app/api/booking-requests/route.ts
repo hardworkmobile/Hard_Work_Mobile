@@ -64,6 +64,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid submission", details: parsed.error.flatten() }, { status: 422 });
   }
   const d = parsed.data;
+  if (/oil change/i.test(d.service)) {
+    return NextResponse.json({ error: "We don't offer oil changes. Pick another service, or call (484) 593-3875." }, { status: 422 });
+  }
 
   // Each request texts and emails the address given, so cap how often one
   // email or phone can be used, and how fast the form can be hit overall.

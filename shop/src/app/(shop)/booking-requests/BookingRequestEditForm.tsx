@@ -10,7 +10,6 @@ const SERVICES = [
   "Scheduled Maintenance",
   "Suspension Repair",
   "Electrical Repair",
-  "Oil Change",
   "Pre-Purchase Inspection",
   "Other",
 ];
@@ -126,7 +125,7 @@ export function BookingRequestEditForm({
       <div>
         <label className={labelCls}>Service</label>
         <select className={inputCls} value={form.service} onChange={(e) => set("service", e.target.value)}>
-          {SERVICES.map((s) => <option key={s} value={s}>{s}</option>)}
+          {[...SERVICES, ...(SERVICES.includes(form.service) ? [] : [form.service])].map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
       {form.service === "Other" && (

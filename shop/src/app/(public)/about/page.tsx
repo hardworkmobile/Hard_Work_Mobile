@@ -70,7 +70,7 @@ export default async function AboutPage() {
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <h2 className="text-center text-3xl font-bold text-[#1e2833]">What I Stand For</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-gray-600">
-          Three principles that guide every job — from a simple oil change to a full engine repair.
+          Three principles that guide every job — from a simple brake job to a full engine repair.
         </p>
         <div className="mt-10 grid gap-5 sm:grid-cols-3">
           {VALUES.map((v) => (

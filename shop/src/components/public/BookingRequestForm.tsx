@@ -19,7 +19,6 @@ const SERVICES = [
   "Scheduled Maintenance",
   "Suspension Repair",
   "Electrical Repair",
-  "Oil Change",
   "Pre-Purchase Inspection",
   "Other",
 ];

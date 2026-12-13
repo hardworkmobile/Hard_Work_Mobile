@@ -165,7 +165,7 @@ export function LineItemsEditor({ workOrderId, initialItems, editable }: Props) 
                 <Input
                   value={draft.description}
                   onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
-                  placeholder={draft.type === "LABOR" ? "Oil change, brake pads…" : "Part description"}
+                  placeholder={draft.type === "LABOR" ? "Brake pads, diagnostics…" : "Part description"}
                   className="h-8 text-sm"
                   autoFocus
                 />
