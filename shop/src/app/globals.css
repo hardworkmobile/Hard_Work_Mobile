@@ -12,10 +12,30 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* The site is designed light-only. A dark-mode override here used to turn text
+   near-white on phones in dark mode, which made typed form text unreadable. */
+:root {
+  color-scheme: light;
+}
+
+/* Form fields: always dark text, readable placeholders, regardless of phone settings. */
+@layer base {
+  input,
+  textarea,
+  select {
+    color: #111827;
+    background-color: #ffffff;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: #9ca3af;
+    opacity: 1;
+  }
+  input:disabled,
+  input[readonly],
+  textarea:disabled,
+  select:disabled {
+    color: #6b7280;
   }
 }
 
