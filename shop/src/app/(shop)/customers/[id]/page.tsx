@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { WorkOrderStatus } from "@/generated/prisma";
 import { DeleteCustomerButton } from "./DeleteCustomerButton";
+import { PortalInviteCard } from "./PortalInviteCard";
 
 import { requireStaffPage } from "@/lib/require-staff-page";
 type Params = { params: Promise<{ id: string }> };
@@ -42,10 +43,14 @@ export default async function CustomerDetailPage({ params }: Params) {
         take: 20,
         include: { vehicle: true },
       },
+      portalInvites: { orderBy: { createdAt: "desc" }, take: 5 },
     },
   });
 
   if (!customer) notFound();
+  const now = new Date();
+  const pendingInvite = customer.portalInvites.find((i) => !i.usedAt && !i.revokedAt && i.expiresAt > now);
+  const usedInvite = customer.portalInvites.find((i) => i.usedAt);
 
   return (
     <div className="p-8 max-w-4xl">
@@ -99,6 +104,14 @@ export default async function CustomerDetailPage({ params }: Params) {
           <DeleteCustomerButton customerId={id} customerName={`${customer.firstName} ${customer.lastName}`} />
         </div>
       </div>
+
+      <PortalInviteCard
+        customerId={id}
+        firstName={customer.firstName}
+        lastLogin={customer.portalLastLoginAt?.toISOString() ?? null}
+        pending={pendingInvite ? { createdAt: pendingInvite.createdAt.toISOString(), expiresAt: pendingInvite.expiresAt.toISOString() } : null}
+        lastUsed={usedInvite?.usedAt?.toISOString() ?? null}
+      />
 
       {/* Vehicles */}
       <section className="mb-8">

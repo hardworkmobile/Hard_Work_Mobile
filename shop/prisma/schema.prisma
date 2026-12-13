@@ -46,6 +46,7 @@ model Customer {
   // Customer-portal login (null passwordHash = shop-created customer with no portal access yet)
   passwordHash         String?
   emailVerified        Boolean   @default(false)
+  portalLastLoginAt    DateTime? // last time they signed in to the customer portal
   passwordResetToken   String?
   passwordResetExpires DateTime?
 
@@ -62,6 +63,7 @@ model Customer {
   @@index([lastName, firstName])
   @@index([phone])
   serviceReminders ServiceReminder[]
+  portalInvites PortalInvite[]
 }
 
 // ─── Vehicles ─────────────────────────────────────────────────────────────────
@@ -570,4 +572,20 @@ model ServiceReminder {
 
   @@index([customerId])
   @@index([dueDate, sentAt])
+}
+
+// One-time link the shop sends an existing customer so they can claim their
+// portal account. Only a hash of the secret is stored.
+model PortalInvite {
+  id         String    @id @default(cuid())
+  customerId String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
 }

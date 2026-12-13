@@ -20,6 +20,7 @@ const STAFF_PREFIXES = [
 const PORTAL_AUTH_PAGES = [
   "/portal/login",
   "/portal/welcome",
+  "/portal/invite",
   "/portal/register",
   "/portal/forgot-password",
   "/portal/reset-password",

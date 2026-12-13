@@ -1,3 +1,4 @@
+import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { encode } from "next-auth/jwt";
@@ -25,6 +26,8 @@ type SessionCustomer = {
 };
 
 export async function createCustomerSession(customer: SessionCustomer) {
+  // Lets the shop see who actually uses the portal. Best effort.
+  await prisma.customer.update({ where: { id: customer.id }, data: { portalLastLoginAt: new Date() } }).catch(() => {});
   const jwt = await encode({
     token: {
       sub: customer.id,
