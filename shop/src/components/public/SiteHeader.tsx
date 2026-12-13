@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Menu, X, Wrench } from "lucide-react";
+import { accountLink, useWhoAmI } from "./useWhoAmI";
 
 const NAV = [
   { href: "/services", label: "Services" },
@@ -13,6 +14,7 @@ const NAV = [
 ];
 
 export function SiteHeader() {
+  const account = accountLink(useWhoAmI());
   const [open, setOpen] = useState(false);
 
   return (
@@ -32,8 +34,8 @@ export function SiteHeader() {
               {n.label}
             </Link>
           ))}
-          <Link href="/portal/login" className="rounded-lg border border-white/25 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:border-[#d4af37] hover:text-[#d4af37]">
-            Customer Login
+          <Link href={account.href} className="rounded-lg border border-white/25 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:border-[#d4af37] hover:text-[#d4af37]">
+            {account.label}
           </Link>
           <a href="tel:4845933875" className="rounded-lg bg-[#d4af37] px-4 py-1.5 text-sm font-bold text-[#1e2833] transition-colors hover:bg-[#c9a42e]">
             (484) 593-3875
@@ -55,8 +57,8 @@ export function SiteHeader() {
                 {n.label}
               </Link>
             ))}
-            <Link href="/portal/login" onClick={() => setOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-white hover:bg-white/5">
-              Customer Login
+            <Link href={account.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-white hover:bg-white/5">
+              {account.label}
             </Link>
             <a href="tel:4845933875" className="mt-2 rounded-lg bg-[#d4af37] px-3 py-2.5 text-center text-sm font-bold text-[#1e2833]">
               Call (484) 593-3875

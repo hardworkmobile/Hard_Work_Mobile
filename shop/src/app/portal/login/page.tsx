@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PortalAuthShell, portalInputCls, portalButtonCls } from "@/components/portal/PortalAuthShell";
 
 async function post(url: string, data: unknown) {
@@ -9,6 +9,12 @@ async function post(url: string, data: unknown) {
 }
 
 export default function PortalLoginPage() {
+  // Already signed in as a customer? Go straight to the account.
+  useEffect(() => {
+    fetch("/api/whoami", { cache: "no-store" }).then((r) => r.json())
+      .then((d: { type?: string }) => { if (d.type === "customer") window.location.replace("/portal/dashboard"); })
+      .catch(() => {});
+  }, []);
   const [step, setStep] = useState<"who" | "code">("who");
   const [identifier, setIdentifier] = useState("");
   const [code, setCode] = useState("");
