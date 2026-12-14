@@ -49,6 +49,13 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
   const existing = await prisma.invoice.findUnique({ where: { id } });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (existing.kind === "DEPOSIT" && result.data.taxRate !== undefined && result.data.taxRate !== 0) {
+    return NextResponse.json({ error: "Deposits carry no tax; it's charged on the final invoice." }, { status: 422 });
+  }
+  // A sent payment link is for a fixed amount, so totals can't change once sent.
+  if (result.data.taxRate !== undefined && result.data.taxRate !== existing.taxRate && existing.status !== "DRAFT") {
+    return NextResponse.json({ error: "This invoice was already sent. Void it and make a new one to change tax." }, { status: 409 });
+  }
 
   // Recalculate totals if tax rate changed
   const taxRate = result.data.taxRate ?? existing.taxRate;

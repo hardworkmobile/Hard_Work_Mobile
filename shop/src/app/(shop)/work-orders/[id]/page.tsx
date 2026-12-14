@@ -13,6 +13,9 @@ import { EstimatePanel } from "@/components/work-orders/EstimatePanel";
 import { PartsPanel } from "@/components/work-orders/PartsPanel";
 import { MessagesPanel } from "@/components/work-orders/MessagesPanel";
 import { RemindersPanel } from "@/components/work-orders/RemindersPanel";
+import { InvoicesPanel } from "@/components/work-orders/InvoicesPanel";
+import { UnscheduleButton } from "@/components/work-orders/UnscheduleButton";
+import { PA_SALES_TAX } from "@/lib/invoicing";
 import { RecallList } from "@/components/portal/RecallList";
 import { getRecalls } from "@/lib/recalls";
 import { estimateChanged, estimateState } from "@/lib/job-extras";
@@ -39,7 +42,7 @@ export default async function WorkOrderDetailPage({ params }: Params) {
       customer: true,
       vehicle: true,
       lineItems: { orderBy: [{ type: "asc" }, { createdAt: "asc" }] },
-      invoice: { select: { id: true, status: true, total: true } },
+      invoices: { orderBy: { createdAt: "asc" }, include: { payments: { where: { status: "COMPLETED" }, select: { amount: true } } } },
       photos: { orderBy: { createdAt: "asc" } },
       parts: { orderBy: { createdAt: "asc" } },
       messages: { orderBy: { createdAt: "asc" } },
@@ -68,6 +71,13 @@ export default async function WorkOrderDetailPage({ params }: Params) {
     getRecalls(wo.vehicle.year, wo.vehicle.make, wo.vehicle.model),
   ]);
   const estState = estimateState(wo);
+  const finals = wo.invoices.filter((i) => i.kind === "FINAL");
+  const liveFinal = finals.find((i) => i.status !== "VOID");
+  const finalVoided = finals.length > 0 && !liveFinal;
+  const itemsTotal = wo.lineItems.reduce((s, l) => s + l.total, 0);
+  // Base for a % deposit: the approved/sent estimate, else current parts & labor with tax.
+  const jobTotal = wo.estimateTotal ?? Math.round(itemsTotal * (1 + PA_SALES_TAX) * 100) / 100;
+  const canDeposit = !liveFinal && ["PENDING", "SCHEDULED", "IN_PROGRESS", "COMPLETED"].includes(wo.status);
   const reachable = !!wo.customer.email || wo.customer.smsOptIn;
 
   // Both job photos and inspection photos can be texted to the customer.
@@ -110,7 +120,7 @@ export default async function WorkOrderDetailPage({ params }: Params) {
           <StatusChanger
             workOrderId={id}
             currentStatus={wo.status}
-            invoiceVoided={wo.invoice?.status === "VOID"}
+            invoiceVoided={finalVoided}
             hasSchedule={!!(wo.scheduledAt && wo.scheduledTimeSlot)}
           />
           <StartInspectionButton
@@ -198,24 +208,12 @@ export default async function WorkOrderDetailPage({ params }: Params) {
             initial={reminders.map((x) => ({ id: x.id, service: x.service, dueDate: x.dueDate.toISOString(), dueMileage: x.dueMileage, notes: x.notes, sentAt: x.sentAt?.toISOString() ?? null, dismissedAt: x.dismissedAt?.toISOString() ?? null }))}
           />
 
-          {/* Invoice link */}
-          {wo.invoice && (
-            wo.invoice.status === "VOID" ? (
-              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm">
-                <span className="font-medium text-gray-600">Invoice voided — </span>
-                <Link href={`/invoices/${wo.invoice.id}`} className="text-gray-600 underline">
-                  View Voided Invoice
-                </Link>
-              </div>
-            ) : (
-              <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm">
-                <span className="font-medium text-green-800">Invoice created — </span>
-                <Link href={`/invoices/${wo.invoice.id}`} className="text-green-700 underline">
-                  View Invoice
-                </Link>
-              </div>
-            )
-          )}
+          <InvoicesPanel
+            workOrderId={id}
+            jobTotal={jobTotal}
+            canDeposit={canDeposit}
+            invoices={wo.invoices.map((i) => ({ id: i.id, number: i.number, kind: i.kind, status: i.status, total: i.total, credit: i.credit, paid: i.payments.reduce((t, p) => t + p.amount, 0) }))}
+          />
         </div>
 
         {/* Right: sidebar details */}
@@ -276,6 +274,10 @@ export default async function WorkOrderDetailPage({ params }: Params) {
                 )}
               </p>
             )}
+            {!wo.scheduledAt && ["PENDING", "SCHEDULED"].includes(wo.status) && (
+              <p className="flex items-center gap-1.5 text-sm text-amber-700"><Clock className="h-3.5 w-3.5" /> Date to be set</p>
+            )}
+            {wo.status === "SCHEDULED" && !wo.startedAt && !wo.enRouteAt && <UnscheduleButton workOrderId={id} />}
             {wo.googleEventId && (
               <p className="flex items-center gap-1.5 text-xs text-green-600">
                 <CalendarCheck className="h-3.5 w-3.5" />

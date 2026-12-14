@@ -30,6 +30,7 @@ export default async function EditWorkOrderPage({ params }: Params) {
       </p>
       <WorkOrderEditForm
         workOrderId={id}
+        customerId={wo.customerId}
         defaultValues={{
           description: wo.description,
           technician: wo.technician ?? "",

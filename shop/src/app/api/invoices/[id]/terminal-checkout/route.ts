@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { squareClient } from "@/lib/square";
 import { requireStaff } from "@/lib/require-staff";
 import type { Currency } from "square";
+import { amountDue } from "@/lib/invoicing";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -22,7 +23,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
   if (invoice.status === "VOID")  return NextResponse.json({ error: "Invoice is voided" }, { status: 422 });
 
   const totalPaid = invoice.payments.reduce((s, p) => s + p.amount, 0);
-  const balance   = Math.max(0, invoice.total - totalPaid);
+  const balance   = Math.round(Math.max(0, amountDue(invoice) - totalPaid) * 100) / 100;
 
   if (balance <= 0) return NextResponse.json({ error: "No balance remaining" }, { status: 422 });
 

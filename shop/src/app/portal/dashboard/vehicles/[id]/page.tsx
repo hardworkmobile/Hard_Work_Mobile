@@ -31,7 +31,7 @@ export default async function PortalVehiclePage({ params }: { params: Promise<{ 
           id: true, number: true, description: true, workPerformed: true, recommendations: true, completedAt: true, createdAt: true,
           mileageIn: true, mileageOut: true,
           lineItems: { orderBy: { createdAt: "asc" }, select: { id: true, type: true, description: true, quantity: true, total: true } },
-          invoice: { select: { status: true, total: true } },
+          invoices: { where: { kind: "FINAL", status: { notIn: ["DRAFT", "VOID"] } }, select: { total: true }, take: 1 },
         },
       },
     },
@@ -73,7 +73,7 @@ export default async function PortalVehiclePage({ params }: { params: Promise<{ 
         {v.workOrders.length === 0 && <p className="text-sm text-gray-500">No completed work yet.</p>}
         <ol className="space-y-3">
           {v.workOrders.map((w) => {
-            const billed = w.invoice && !["DRAFT", "VOID"].includes(w.invoice.status);
+            const billed = w.invoices[0];
             const miles = w.mileageOut ?? w.mileageIn;
             return (
               <li key={w.id} className="break-inside-avoid rounded-xl border border-gray-100 bg-white p-4 shadow-sm print:rounded-none print:border-0 print:border-b print:shadow-none">
@@ -82,7 +82,7 @@ export default async function PortalVehiclePage({ params }: { params: Promise<{ 
                     <p className="font-semibold text-gray-900">{w.description}</p>
                     <p className="text-xs text-gray-500">{fmtDate((w.completedAt ?? w.createdAt).toISOString())}{miles != null ? ` · ${miles.toLocaleString("en-US")} mi` : ""} · {w.number}</p>
                   </div>
-                  {billed && <span className="shrink-0 text-sm font-semibold">{money(w.invoice!.total)}</span>}
+                  {billed && <span className="shrink-0 text-sm font-semibold">{money(billed.total)}</span>}
                 </div>
                 {w.workPerformed && <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{w.workPerformed}</p>}
                 {billed && w.lineItems.length > 0 && (

@@ -36,7 +36,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       customer: true,
       vehicle: true,
       lineItems: { orderBy: [{ type: "asc" }, { createdAt: "asc" }] },
-      invoice: true,
+      invoices: { orderBy: { createdAt: "asc" } },
     },
   });
 

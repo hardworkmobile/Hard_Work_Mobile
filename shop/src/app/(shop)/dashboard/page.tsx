@@ -79,12 +79,12 @@ export default async function DashboardPage() {
 
   const outstandingBalance = openInvoices.reduce((sum, inv) => {
     const paid = inv.payments.reduce((s, p) => s + p.amount, 0);
-    return sum + Math.max(0, inv.total - paid);
+    return sum + Math.max(0, inv.total - inv.credit - paid);
   }, 0);
 
   const overdueBalance = overdueInvoices.reduce((sum, inv) => {
     const paid = inv.payments.reduce((s, p) => s + p.amount, 0);
-    return sum + Math.max(0, inv.total - paid);
+    return sum + Math.max(0, inv.total - inv.credit - paid);
   }, 0);
 
   const openWoCount = woByStatus
@@ -221,7 +221,7 @@ export default async function DashboardPage() {
                 }`}>{inv.status}</span>
               </div>
               <p className="text-sm text-gray-700">{inv.customer.firstName} {inv.customer.lastName}</p>
-              <p className="text-sm font-semibold text-gray-900 mt-1">{fmt(inv.total)}</p>
+              <p className="text-sm font-semibold text-gray-900 mt-1">{fmt(Math.max(0, inv.total - inv.credit))}</p>
             </Link>
           ))}
           {recentInvoices.length === 0 && (
@@ -262,7 +262,7 @@ export default async function DashboardPage() {
                     {inv.status}
                   </span>
                 </td>
-                <td className="py-2 text-right font-medium text-gray-900">{fmt(inv.total)}</td>
+                <td className="py-2 text-right font-medium text-gray-900">{fmt(Math.max(0, inv.total - inv.credit))}</td>
               </tr>
             ))}
             {recentInvoices.length === 0 && (

@@ -20,7 +20,7 @@ export default async function PortalInvoicePage({ params }: { params: Promise<{ 
   const inv = await prisma.invoice.findFirst({
     where: { id, customerId: u.id, status: { notIn: ["DRAFT", "VOID"] } },
     select: {
-      id: true, number: true, status: true, subtotal: true, taxRate: true, taxAmount: true, total: true,
+      id: true, number: true, status: true, subtotal: true, taxRate: true, taxAmount: true, total: true, kind: true, credit: true,
       dueDate: true, sentAt: true, paidAt: true, squareInvoiceUrl: true, notes: true,
       payments: { where: { status: "COMPLETED" }, orderBy: { processedAt: "asc" }, select: { id: true, amount: true, method: true, processedAt: true } },
       workOrder: {
@@ -37,13 +37,15 @@ export default async function PortalInvoicePage({ params }: { params: Promise<{ 
   const paid = inv.status === "PAID";
   const label = paid ? "Paid" : inv.status === "OVERDUE" ? "Overdue" : "Unpaid";
   const paidSoFar = inv.payments.reduce((s, p) => s + p.amount, 0);
+  const isDeposit = inv.kind === "DEPOSIT";
+  const due = Math.max(0, inv.total - inv.credit);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 pb-16 sm:px-6">
       <Link href="/portal/dashboard?tab=invoices" className="text-sm text-gray-500 hover:underline print:hidden">← All invoices</Link>
       <div className="mt-3 flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Invoice {inv.number}</h1>
+          <h1 className="text-xl font-bold text-gray-900">{isDeposit ? "Deposit" : "Invoice"} {inv.number}</h1>
           <p className="mt-1 text-sm text-gray-500">{inv.workOrder.description} · {inv.workOrder.vehicle.year} {inv.workOrder.vehicle.make} {inv.workOrder.vehicle.model}</p>
           <p className="mt-0.5 text-xs text-gray-400">Sent {fmtDate(inv.sentAt)}{inv.dueDate && !paid ? ` · Due ${fmtDate(inv.dueDate)}` : ""}{paid ? ` · Paid ${fmtDate(inv.paidAt)}` : ""}</p>
         </div>
@@ -51,6 +53,9 @@ export default async function PortalInvoicePage({ params }: { params: Promise<{ 
       </div>
 
       <section className="mt-5 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+        {isDeposit ? (
+          <p className="text-sm text-gray-700">Deposit toward your job. It&apos;s credited in full on your final invoice.</p>
+        ) : (
         <ul className="divide-y divide-gray-50 text-sm">
           {inv.workOrder.lineItems.map((l) => (
             <li key={l.id} className="flex justify-between gap-3 py-2">
@@ -59,10 +64,13 @@ export default async function PortalInvoicePage({ params }: { params: Promise<{ 
             </li>
           ))}
         </ul>
+        )}
         <dl className="mt-3 space-y-1 border-t border-gray-100 pt-3 text-sm">
-          <div className="flex justify-between"><dt className="text-gray-500">Subtotal</dt><dd>{money(inv.subtotal)}</dd></div>
-          <div className="flex justify-between"><dt className="text-gray-500">Tax ({(inv.taxRate * 100).toFixed(0)}%)</dt><dd>{money(inv.taxAmount)}</dd></div>
-          <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd>{money(inv.total)}</dd></div>
+          {!isDeposit && <div className="flex justify-between"><dt className="text-gray-500">Subtotal</dt><dd>{money(inv.subtotal)}</dd></div>}
+          {!isDeposit && <div className="flex justify-between"><dt className="text-gray-500">Tax ({(inv.taxRate * 100).toFixed(0)}%)</dt><dd>{money(inv.taxAmount)}</dd></div>}
+          <div className="flex justify-between text-base font-bold"><dt>{isDeposit ? "Deposit" : "Total"}</dt><dd>{money(inv.total)}</dd></div>
+          {inv.credit > 0 && <div className="flex justify-between"><dt className="text-gray-500">Deposits paid</dt><dd>−{money(inv.credit)}</dd></div>}
+          {inv.credit > 0 && <div className="flex justify-between text-base font-bold"><dt>Amount due</dt><dd>{money(due)}</dd></div>}
           {paidSoFar > 0 && !paid && <div className="flex justify-between"><dt className="text-gray-500">Paid so far</dt><dd>{money(paidSoFar)}</dd></div>}
         </dl>
         {inv.notes && <p className="mt-3 whitespace-pre-wrap border-t border-gray-100 pt-3 text-xs text-gray-500">{inv.notes}</p>}

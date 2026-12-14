@@ -55,7 +55,9 @@ export default async function InvoiceDetailPage({ params }: Params) {
   if (!invoice) notFound();
 
   const totalPaid = invoice.payments.reduce((s, p) => s + p.amount, 0);
-  const remaining = Math.max(0, invoice.total - totalPaid);
+  const isDeposit = invoice.kind === "DEPOSIT";
+  const due = Math.max(0, invoice.total - invoice.credit);
+  const remaining = Math.max(0, due - totalPaid);
   const canAct = !["PAID", "VOID"].includes(invoice.status);
 
   return (
@@ -70,6 +72,7 @@ export default async function InvoiceDetailPage({ params }: Params) {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="font-mono text-xl font-bold text-gray-900">{invoice.number}</h1>
+            {isDeposit && <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-bold uppercase text-amber-800">Deposit</span>}
             <Badge variant={STATUS_VARIANT[invoice.status]}>{invoice.status}</Badge>
           </div>
           <p className="mt-1 text-sm text-gray-500">
@@ -107,12 +110,15 @@ export default async function InvoiceDetailPage({ params }: Params) {
           {/* Line items */}
           <section className="rounded-lg border border-gray-200 p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Services & Parts</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">{isDeposit ? "Deposit" : "Services & Parts"}</h2>
               <Link href={`/work-orders/${invoice.workOrderId}`} className="text-xs text-blue-600 hover:underline">
                 View Work Order {invoice.workOrder.number}
               </Link>
             </div>
 
+            {isDeposit ? (
+              <p className="text-sm text-gray-700">Deposit toward {invoice.workOrder.number}. No tax on deposits; it&apos;s credited in full on the final invoice.{invoice.notes ? ` ${invoice.notes}` : ""}</p>
+            ) : (
             <table className="w-full text-sm">
               <thead className="border-b border-gray-100 text-left text-xs text-gray-500">
                 <tr>
@@ -142,21 +148,28 @@ export default async function InvoiceDetailPage({ params }: Params) {
                 ))}
               </tbody>
             </table>
+            )}
 
             {/* Totals */}
             <div className="mt-4 border-t border-gray-200 pt-4 space-y-1 text-sm">
-              <div className="flex justify-between text-gray-600">
+              {!isDeposit && <><div className="flex justify-between text-gray-600">
                 <span>Subtotal</span>
                 <span>{fmt(invoice.subtotal)}</span>
               </div>
               <div className="flex justify-between text-gray-600">
                 <span>Tax ({(invoice.taxRate * 100).toFixed(0)}%)</span>
                 <span>{fmt(invoice.taxAmount)}</span>
-              </div>
+              </div></>}
               <div className="flex justify-between text-base font-bold text-gray-900 pt-1 border-t border-gray-200">
-                <span>Total</span>
+                <span>{isDeposit ? "Deposit" : "Total"}</span>
                 <span>{fmt(invoice.total)}</span>
               </div>
+              {invoice.credit > 0 && (
+                <>
+                  <div className="flex justify-between text-gray-600"><span>Deposits paid</span><span>−{fmt(invoice.credit)}</span></div>
+                  <div className="flex justify-between font-bold text-gray-900"><span>Amount due</span><span>{fmt(due)}</span></div>
+                </>
+              )}
               {totalPaid > 0 && (
                 <>
                   <div className="flex justify-between text-green-700">

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeSlotPicker } from "@/components/work-orders/TimeSlotPicker";
+import { AddressChoices } from "@/components/work-orders/AddressChoices";
 
 const schema = z.object({
   description: z.string().min(1, "Required"),
@@ -25,14 +26,15 @@ type FormValues = z.infer<typeof schema>;
 
 interface Props {
   workOrderId: string;
+  customerId: string;
   defaultValues: Partial<FormValues> & { scheduledTimeSlot?: string };
 }
 
-export function WorkOrderEditForm({ workOrderId, defaultValues }: Props) {
+export function WorkOrderEditForm({ workOrderId, customerId, defaultValues }: Props) {
   const router = useRouter();
   const [scheduledTimeSlot, setScheduledTimeSlot] = useState(defaultValues.scheduledTimeSlot ?? "");
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues,
   });
@@ -71,6 +73,7 @@ export function WorkOrderEditForm({ workOrderId, defaultValues }: Props) {
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">Service Location</label>
           <Input {...register("serviceLocation")} />
+          <AddressChoices customerId={customerId} current={watch("serviceLocation") ?? ""} onPick={(a) => setValue("serviceLocation", a, { shouldDirty: true })} />
         </div>
       </div>
 

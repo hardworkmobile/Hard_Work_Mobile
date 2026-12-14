@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { PaymentMethod } from "@/generated/prisma";
 import { requireStaff } from "@/lib/require-staff";
+import { settleAfterPayment } from "@/lib/invoicing";
 
 const schema = z.object({
   amount: z.number().positive("Amount must be positive"),
@@ -30,6 +31,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   });
 
   if (!invoice) return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+  if (invoice.status === "VOID") return NextResponse.json({ error: "Invoice is voided" }, { status: 422 });
 
   const payment = await prisma.payment.create({
     data: {
@@ -41,25 +43,8 @@ export async function POST(req: NextRequest, { params }: Params) {
     },
   });
 
-  // Check if invoice is now fully paid
-  const totalPaid = invoice.payments.reduce((s, p) => s + p.amount, 0) + result.data.amount;
-  const newStatus = totalPaid >= invoice.total ? "PAID" : "PARTIAL";
-
-  await prisma.invoice.update({
-    where: { id: invoiceId },
-    data: {
-      status: newStatus,
-      ...(newStatus === "PAID" ? { paidAt: new Date() } : {}),
-    },
-  });
-
-  // If fully paid, update work order status too
-  if (newStatus === "PAID") {
-    await prisma.workOrder.update({
-      where: { id: invoice.workOrderId },
-      data: { status: "PAID" },
-    });
-  }
+  // Paid in full against the amount due? Only a FINAL invoice closes the job.
+  await settleAfterPayment(prisma, invoice);
 
   return NextResponse.json(payment, { status: 201 });
 }

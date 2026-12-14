@@ -45,7 +45,7 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
       vehicle: { select: { year: true, make: true, model: true } },
       lineItems: { orderBy: { createdAt: "asc" }, select: { id: true, type: true, description: true, quantity: true, unitPrice: true, total: true } },
       photos: { orderBy: { createdAt: "asc" }, select: { id: true, url: true, caption: true } },
-      invoice: { select: { id: true, number: true, status: true, subtotal: true, taxAmount: true, total: true, paidAt: true } },
+      invoices: { where: { status: { notIn: ["DRAFT", "VOID"] } }, orderBy: { createdAt: "asc" }, select: { id: true, number: true, kind: true, status: true, total: true, credit: true, paidAt: true, squareInvoiceUrl: true } },
       inspection: {
         select: {
           notes: true,
@@ -69,7 +69,8 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
 
   const status = STATUS[job.status] ?? job.status;
   const done = ["COMPLETED", "INVOICED", "PAID"].includes(job.status);
-  const invoice = job.invoice && !["DRAFT", "VOID"].includes(job.invoice.status) ? job.invoice : null;
+  const invoice = job.invoices.find((i) => i.kind === "FINAL") ?? null;
+  const deposits = job.invoices.filter((i) => i.kind === "DEPOSIT");
   const live = !!job.enRouteAt && !done && !!job.trackingToken;
 
   const steps = [
@@ -131,6 +132,7 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
           ))}
         </ol>
         {job.serviceLocation && <p className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">Service location: {job.serviceLocation}</p>}
+        {!job.scheduledAt && !done && <p className="mt-2 text-sm font-medium text-amber-700">Appointment date: to be set — we&apos;ll confirm it with you.</p>}
         {job.scheduledAt && job.scheduledTimeSlot && !done && (
           <p className="mt-2 text-sm font-medium text-gray-900">Appointment: {fmtDate(job.scheduledAt, true)} · {SLOT_LABEL[job.scheduledTimeSlot]}</p>
         )}
@@ -214,8 +216,36 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
               ))}
             </ul>
             <div className="mt-2 flex justify-between border-t border-gray-100 pt-2 text-sm font-bold"><span>Total with tax</span><span>{money(invoice.total)}</span></div>
+            {invoice.credit > 0 && (
+              <>
+                <div className="flex justify-between text-sm text-gray-600"><span>Deposits paid</span><span>−{money(invoice.credit)}</span></div>
+                <div className="flex justify-between text-sm font-bold"><span>Balance</span><span>{money(Math.max(0, invoice.total - invoice.credit))}</span></div>
+              </>
+            )}
           </div>
           <Link href={`/portal/dashboard/invoices/${invoice.id}`} className="mt-2 inline-block text-sm font-medium text-[#1e2833] hover:underline">View invoice {invoice.number} →</Link>
+        </section>
+      )}
+
+      {deposits.length > 0 && (
+        <section className="mt-5">
+          <h2 className="mb-2 text-sm font-semibold text-gray-900">Deposits</h2>
+          <ul className="divide-y divide-gray-50 rounded-xl border border-gray-100 bg-white px-3 text-sm shadow-sm">
+            {deposits.map((d) => (
+              <li key={d.id} className="flex items-center justify-between gap-3 py-2.5">
+                <Link href={`/portal/dashboard/invoices/${d.id}`} className="font-medium text-[#1e2833] hover:underline">Deposit {d.number}</Link>
+                <span className="flex items-center gap-2">
+                  <span className="font-semibold">{money(d.total)}</span>
+                  {d.status === "PAID"
+                    ? <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">Paid</span>
+                    : d.squareInvoiceUrl
+                      ? <a href={d.squareInvoiceUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#d4af37] px-2.5 py-1 text-xs font-bold text-[#1e2833]">Pay</a>
+                      : <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">Due</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-gray-400">Deposits are credited in full on your final invoice.</p>
         </section>
       )}
       <JobMessages jobId={job.id} initialMessages={job.messages.map((m) => ({ id: m.id, fromCustomer: m.fromCustomer, body: m.body, createdAt: m.createdAt.toISOString() }))} />

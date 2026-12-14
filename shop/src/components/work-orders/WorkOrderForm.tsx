@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CustomerVehiclePicker } from "./CustomerVehiclePicker";
 import { TimeSlotPicker } from "./TimeSlotPicker";
+import { AddressChoices } from "./AddressChoices";
 
 const schema = z.object({
   description: z.string().min(1, "Required — describe what the customer is reporting"),
@@ -38,8 +39,11 @@ export function WorkOrderForm({ defaultCustomerId, defaultVehicleId }: Props) {
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  const location = watch("serviceLocation") ?? "";
 
   async function onSubmit(data: FormValues) {
     if (!customerId) { setPickError("Select a customer"); return; }
@@ -97,6 +101,12 @@ export function WorkOrderForm({ defaultCustomerId, defaultVehicleId }: Props) {
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">Service Location</label>
           <Input {...register("serviceLocation")} placeholder="Customer's driveway address…" />
+          <AddressChoices
+            customerId={customerId}
+            current={location}
+            fillIfEmpty
+            onPick={(a) => setValue("serviceLocation", a, { shouldDirty: true })}
+          />
         </div>
       </div>
 

@@ -113,7 +113,7 @@ export default async function InvoicesPage({ searchParams }: Props) {
                   {inv.workOrder.vehicle.year} {inv.workOrder.vehicle.make} {inv.workOrder.vehicle.model}
                 </p>
                 <div className="flex items-center justify-between mt-2">
-                  <span className="text-lg font-bold text-gray-900">{fmt(inv.total)}</span>
+                  <span className="text-lg font-bold text-gray-900">{fmt(Math.max(0, inv.total - inv.credit))}{inv.kind === "DEPOSIT" && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">Deposit</span>}</span>
                   {inv.dueDate && (
                     <span className="text-xs text-gray-400">
                       Due {new Date(inv.dueDate).toLocaleDateString()}
@@ -157,7 +157,7 @@ export default async function InvoicesPage({ searchParams }: Props) {
                         {inv.workOrder.number}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-right font-medium text-gray-900">{fmt(inv.total)}</td>
+                    <td className="px-4 py-3 text-right font-medium text-gray-900">{inv.kind === "DEPOSIT" && <span className="mr-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">Deposit</span>}{fmt(Math.max(0, inv.total - inv.credit))}</td>
                     <td className="px-4 py-3 text-gray-500">
                       {inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}
                     </td>

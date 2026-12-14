@@ -82,7 +82,7 @@ export default async function PortalDashboardPage({ searchParams }: { searchPara
   const invoices = customer.invoices
     .filter((i) => i.status !== "DRAFT" && i.status !== "VOID")
     .map((i) => ({
-      id: i.id, number: i.number, service: i.workOrder?.description ?? "", total: i.total, status: i.status,
+      id: i.id, number: i.number, service: `${i.kind === "DEPOSIT" ? "Deposit · " : ""}${i.workOrder?.description ?? ""}`, total: Math.max(0, i.total - i.credit), status: i.status,
       squareInvoiceUrl: i.squareInvoiceUrl, paidAt: i.paidAt?.toISOString() ?? null, sentAt: i.sentAt?.toISOString() ?? null,
     }));
 

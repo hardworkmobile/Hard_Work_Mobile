@@ -10,6 +10,54 @@ export type Result<T> = { ok: true; data: T } | { ok: false; status: number; err
 
 export const PA_SALES_TAX = 0.06;
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** What the customer still has to pay on this invoice (final invoices subtract paid deposits). */
+export const amountDue = (inv: { total: number; credit: number }) => round2(Math.max(0, inv.total - inv.credit));
+
+/**
+ * After a payment: mark the invoice PAID/PARTIAL against its amount due, and mark the
+ * job PAID only when its FINAL invoice is settled. Deposits never close a job.
+ * Pass the transaction client when called inside one.
+ */
+export async function settleAfterPayment(
+  db: Pick<typeof prisma, "payment" | "invoice" | "workOrder">,
+  invoice: { id: string; total: number; credit: number; kind: "DEPOSIT" | "FINAL"; workOrderId: string },
+) {
+  const paid = (await db.payment.findMany({ where: { invoiceId: invoice.id, status: "COMPLETED" }, select: { amount: true } }))
+    .reduce((s, p) => s + p.amount, 0);
+  const full = paid >= amountDue(invoice) - 0.01;
+  await db.invoice.update({ where: { id: invoice.id }, data: full ? { status: "PAID", paidAt: new Date() } : { status: "PARTIAL" } });
+  if (full && invoice.kind === "FINAL") await db.workOrder.update({ where: { id: invoice.workOrderId }, data: { status: "PAID" } });
+  return full;
+}
+
+const OPEN_JOB = ["PENDING", "SCHEDULED", "IN_PROGRESS", "COMPLETED"];
+
+/**
+ * A deposit invoice for part of a job, payable before the work is done.
+ * No sales tax here: tax is charged once on the final invoice, and paid deposits are credited there.
+ */
+export async function createDepositInvoice(workOrderId: string, amount: number, note?: string | null) {
+  const fail = (status: number, error: string, extra?: Record<string, unknown>) => ({ ok: false as const, status, error, extra });
+  const amt = round2(amount);
+  if (!(amt >= 1) || amt > 100000) return fail(422, "Enter a deposit between $1 and $100,000");
+  const wo = await prisma.workOrder.findUnique({ where: { id: workOrderId }, include: { invoices: true } });
+  if (!wo) return fail(404, "Work order not found");
+  if (!OPEN_JOB.includes(wo.status)) return fail(409, "This job is closed, so it can't take a deposit");
+  if (wo.invoices.some((i) => i.kind === "FINAL" && i.status !== "VOID")) return fail(409, "This job already has a final invoice");
+
+  const dueDate = new Date();
+  dueDate.setDate(dueDate.getDate() + 7);
+  const invoice = await prisma.invoice.create({
+    data: {
+      number: await nextInvoiceNumber(), workOrderId, customerId: wo.customerId, kind: "DEPOSIT",
+      subtotal: amt, taxRate: 0, taxAmount: 0, total: amt, dueDate, status: "DRAFT", notes: note || null,
+    },
+  });
+  return { ok: true as const, data: invoice };
+}
+
 async function nextInvoiceNumber(): Promise<string> {
   const now = new Date();
   const prefix = `INV-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -25,30 +73,35 @@ async function nextInvoiceNumber(): Promise<string> {
 export async function createDraftInvoice(workOrderId: string) {
   const wo = await prisma.workOrder.findUnique({
     where: { id: workOrderId },
-    include: { lineItems: true, invoice: { include: { payments: { select: { id: true } } } } },
+    include: { lineItems: true, invoices: { include: { payments: { where: { status: "COMPLETED" }, select: { amount: true } } } } },
   });
 
   const fail = (status: number, error: string, extra?: Record<string, unknown>) =>
     ({ ok: false as const, status, error, extra });
 
   if (!wo) return fail(404, "Work order not found");
-  if (wo.invoice && wo.invoice.status !== "VOID") {
-    return fail(409, "Invoice already exists", { invoiceId: wo.invoice.id });
-  }
-  if (wo.invoice && wo.invoice.payments.length > 0) {
-    return fail(409, "Voided invoice has recorded payments and cannot be replaced", { invoiceId: wo.invoice.id });
-  }
-  // A voided invoice no longer blocks re-invoicing — replace it with a fresh one.
-  if (wo.invoice) {
-    await prisma.invoice.delete({ where: { id: wo.invoice.id } });
-  }
   if (!["COMPLETED", "INVOICED"].includes(wo.status)) {
     return fail(422, "Work order must be completed before invoicing");
   }
+  const finals = wo.invoices.filter((i) => i.kind === "FINAL");
+  const liveFinal = finals.find((i) => i.status !== "VOID");
+  if (liveFinal) return fail(409, "Invoice already exists", { invoiceId: liveFinal.id });
+  const deposits = wo.invoices.filter((i) => i.kind === "DEPOSIT" && i.status !== "VOID");
+  // An unpaid deposit would be double-billed: collect it or void it first.
+  const openDeposit = deposits.find((i) => i.status !== "PAID");
+  if (openDeposit) return fail(409, `Deposit ${openDeposit.number} isn't fully paid yet. Collect it or void it before the final invoice.`, { invoiceId: openDeposit.id });
+  // A voided final with no payments can be replaced; one with payments must stay on record.
+  for (const v of finals) {
+    if (v.payments.length > 0) return fail(409, "Voided invoice has recorded payments and cannot be replaced", { invoiceId: v.id });
+  }
+  if (finals.length) await prisma.invoice.deleteMany({ where: { id: { in: finals.map((f) => f.id) } } });
 
-  const subtotal = wo.lineItems.reduce((s, i) => s + i.total, 0);
-  const taxAmount = Math.round(subtotal * PA_SALES_TAX * 100) / 100;
-  const total = Math.round((subtotal + taxAmount) * 100) / 100;
+  const subtotal = round2(wo.lineItems.reduce((s, i) => s + i.total, 0));
+  const taxAmount = round2(subtotal * PA_SALES_TAX);
+  const total = round2(subtotal + taxAmount);
+  const paidDeposits = round2(deposits.reduce((s, d) => s + d.payments.reduce((a, p) => a + p.amount, 0), 0));
+  const credit = Math.min(paidDeposits, total);
+  const coveredByDeposits = total - credit <= 0.005;
 
   const dueDate = new Date();
   dueDate.setDate(dueDate.getDate() + 30);
@@ -64,11 +117,14 @@ export async function createDraftInvoice(workOrderId: string) {
         taxRate: PA_SALES_TAX,
         taxAmount,
         total,
+        credit,
+        kind: "FINAL",
         dueDate,
-        status: "DRAFT",
+        // Deposits already cover it: nothing left to collect.
+        ...(coveredByDeposits ? { status: "PAID" as const, paidAt: new Date() } : { status: "DRAFT" as const }),
       },
     }),
-    prisma.workOrder.update({ where: { id: workOrderId }, data: { status: "INVOICED" } }),
+    prisma.workOrder.update({ where: { id: workOrderId }, data: { status: coveredByDeposits ? "PAID" : "INVOICED" } }),
   ]);
 
   return { ok: true as const, data: invoice };
@@ -114,12 +170,21 @@ export async function sendInvoice(id: string, channel?: Channel) {
   }
 
   const vehicle = invoice.workOrder.vehicle;
+  const due = amountDue(invoice);
+  if (due <= 0) return fail(409, "Nothing is owed on this invoice");
+  const what = invoice.kind === "DEPOSIT" ? "deposit invoice" : "invoice";
   let paymentUrl = invoice.squareInvoiceUrl;
 
   if (!paymentUrl) {
     // Square requires integer quantities unless a quantity_unit is defined.
     // For fractional quantities (e.g. 1.5 hrs labor), collapse to qty 1 at the line total.
-    const lineItems = invoice.workOrder.lineItems.length > 0
+    const single = invoice.kind === "DEPOSIT" || invoice.credit > 0 || invoice.workOrder.lineItems.length === 0;
+    const singleName = invoice.kind === "DEPOSIT"
+      ? `Deposit — ${invoice.workOrder.number}, ${vehicle.year} ${vehicle.make} ${vehicle.model}`
+      : invoice.credit > 0
+        ? `Balance due — ${invoice.number} (job total $${invoice.total.toFixed(2)} incl. tax, less $${invoice.credit.toFixed(2)} deposit)`
+        : `Invoice ${invoice.number} — ${vehicle.year} ${vehicle.make} ${vehicle.model}`;
+    const lineItems = !single
       ? invoice.workOrder.lineItems.map((item) =>
           Number.isInteger(item.quantity)
             ? {
@@ -135,19 +200,20 @@ export async function sendInvoice(id: string, channel?: Channel) {
         )
       : [
           {
-            name: `Invoice ${invoice.number} — ${vehicle.year} ${vehicle.make} ${vehicle.model}`,
+            name: singleName,
             quantity: "1",
-            basePriceMoney: { amount: BigInt(Math.round(invoice.total * 100)), currency: "USD" as Currency },
+            basePriceMoney: { amount: BigInt(Math.round(due * 100)), currency: "USD" as Currency },
           },
         ];
 
     try {
       const response = await squareClient.checkout.paymentLinks.create({
-        idempotencyKey: `paylink-${id}`,
+        idempotencyKey: `paylink-${id}-${Math.round(due * 100)}`,
         order: {
           locationId: squareLocationId,
           lineItems,
-          taxes: invoice.taxRate > 0 && invoice.workOrder.lineItems.length > 0
+          // Tax is already inside a single balance/deposit line, so only itemized invoices add it.
+          taxes: !single && invoice.taxRate > 0
             ? [{
                 uid: "sales-tax",
                 name: `Sales Tax (${(invoice.taxRate * 100).toFixed(0)}%)`,
@@ -186,24 +252,25 @@ export async function sendInvoice(id: string, channel?: Channel) {
       : null;
     delivery = await sendEmail({
       to: invoice.customer.email!,
-      subject: `Invoice ${invoice.number} from Hard Work Mobile — $${invoice.total.toFixed(2)}`,
+      subject: `${invoice.kind === "DEPOSIT" ? "Deposit" : "Invoice"} ${invoice.number} from Hard Work Mobile — $${due.toFixed(2)}`,
       html: brandedEmail(
         `Hi ${escapeHtml(invoice.customer.firstName)},`,
-        `<p style="color:#475569;">Your invoice from Hard Work Mobile is ready. You can pay securely online with the button below.</p>
+        `<p style="color:#475569;">${invoice.kind === "DEPOSIT" ? "Here's the deposit for your upcoming job, so we can get parts and time lined up. It's credited in full against your final bill." : "Your invoice from Hard Work Mobile is ready."} You can pay securely online with the button below.</p>
          <table style="width:100%;border-collapse:collapse;margin:16px 0;">
            <tr><td style="padding:8px 0;color:#94a3b8;width:120px;">Invoice</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${invoice.number}</td></tr>
            <tr><td style="padding:8px 0;color:#94a3b8;">Vehicle</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${vehicle.year} ${escapeHtml(vehicle.make)} ${escapeHtml(vehicle.model)}</td></tr>
-           <tr><td style="padding:8px 0;color:#94a3b8;">Total</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">$${invoice.total.toFixed(2)}</td></tr>
+           ${invoice.credit > 0 ? `<tr><td style="padding:8px 0;color:#94a3b8;">Job total</td><td style="padding:8px 0;color:#1e2833;">$${invoice.total.toFixed(2)}</td></tr><tr><td style="padding:8px 0;color:#94a3b8;">Deposit paid</td><td style="padding:8px 0;color:#1e2833;">−$${invoice.credit.toFixed(2)}</td></tr>` : ""}
+           <tr><td style="padding:8px 0;color:#94a3b8;">${invoice.kind === "DEPOSIT" ? "Deposit" : invoice.credit > 0 ? "Balance due" : "Total"}</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">$${due.toFixed(2)}</td></tr>
            ${dueStr ? `<tr><td style="padding:8px 0;color:#94a3b8;">Due</td><td style="padding:8px 0;color:#1e2833;font-weight:600;">${dueStr}</td></tr>` : ""}
          </table>
-         <a href="${paymentUrl}" style="display:inline-block;background:#d4af37;color:#1e2833;font-weight:700;padding:12px 28px;border-radius:6px;text-decoration:none;font-size:16px;">Pay Invoice Online</a>
+         <a href="${paymentUrl}" style="display:inline-block;background:#d4af37;color:#1e2833;font-weight:700;padding:12px 28px;border-radius:6px;text-decoration:none;font-size:16px;">${invoice.kind === "DEPOSIT" ? "Pay Deposit Online" : "Pay Invoice Online"}</a>
          <p style="color:#475569;margin-top:24px;">Questions about this invoice? Give us a call at <a href="tel:4845933875" style="color:#1e2833;font-weight:600;">(484) 593-3875</a>.</p>`
       ),
     });
   } else {
     delivery = await sendSms({
       to: invoice.customer.phone,
-      message: `Hard Work Mobile: invoice ${invoice.number} for $${invoice.total.toFixed(2)} is ready. Pay here: ${paymentUrl}`,
+      message: `Hard Work Mobile: ${what} ${invoice.number} for $${due.toFixed(2)} is ready. Pay here: ${paymentUrl}`,
     });
   }
 

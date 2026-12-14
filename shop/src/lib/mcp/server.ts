@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { LineItemType } from "@/generated/prisma";
-import { createDraftInvoice, deliveryChannels, sendInvoice } from "@/lib/invoicing";
+import { amountDue, createDepositInvoice, createDraftInvoice, deliveryChannels, sendInvoice } from "@/lib/invoicing";
 
 const INSTRUCTIONS = `Hard Work Mobile shop app (solo mobile mechanic, PA).
 - Search with find_customers before creating anything.
@@ -228,11 +228,11 @@ export function createShopServer() {
 
   server.registerTool(
     "get_work_order",
-    { description: "A work order with its customer, vehicle, line items and invoice.", inputSchema: { workOrderId: text() }, annotations: read },
+    { description: "A work order with its customer, vehicle, line items and invoices (deposits and the final invoice).", inputSchema: { workOrderId: text() }, annotations: read },
     async ({ workOrderId }) => {
       const workOrder = await prisma.workOrder.findUnique({
         where: { id: workOrderId },
-        include: { customer: { select: customerFields }, vehicle: true, lineItems: true, invoice: true },
+        include: { customer: { select: customerFields }, vehicle: true, lineItems: true, invoices: { orderBy: { createdAt: "asc" } } },
       });
       return workOrder ? reply({ workOrder }) : refuse("Work order not found");
     }
@@ -252,9 +252,9 @@ export function createShopServer() {
       annotations: write,
     },
     async (input) => {
-      const wo = await prisma.workOrder.findUnique({ where: { id: input.workOrderId }, include: { invoice: true } });
+      const wo = await prisma.workOrder.findUnique({ where: { id: input.workOrderId }, include: { invoices: true } });
       if (!wo) return refuse("Work order not found");
-      if (wo.status === "CANCELLED" || (wo.invoice && wo.invoice.status !== "VOID")) {
+      if (wo.status === "CANCELLED" || wo.invoices.some((i) => i.kind === "FINAL" && i.status !== "VOID")) {
         return refuse("This work order is cancelled or already invoiced");
       }
       const total = Math.round(input.quantity * input.unitPrice * 100) / 100;
@@ -289,7 +289,7 @@ export function createShopServer() {
   server.registerTool(
     "create_invoice",
     {
-      description: "Create a DRAFT invoice (adds 6% PA sales tax). Nothing is sent.",
+      description: "Create the DRAFT final invoice for a completed job (adds 6% PA sales tax; paid deposits are credited). Nothing is sent.",
       inputSchema: { workOrderId: text() },
       annotations: write,
     },
@@ -303,12 +303,27 @@ export function createShopServer() {
   );
 
   server.registerTool(
+    "create_deposit_invoice",
+    {
+      description: "Create a DRAFT deposit invoice for part of a job before the work is done. No tax; it's credited on the final invoice. Nothing is sent. Only when James gives the amount.",
+      inputSchema: { workOrderId: text(), amount: z.number().min(1).max(100000).describe("Deposit in dollars"), note: text().optional() },
+      annotations: write,
+    },
+    async ({ workOrderId, amount, note }) => {
+      const result = await createDepositInvoice(workOrderId, amount, note);
+      if (!result.ok) return refuse(result.error, result.extra);
+      const customer = await prisma.customer.findUnique({ where: { id: result.data.customerId }, select: customerFields });
+      return reply({ invoice: result.data, canSendBy: customer ? deliveryChannels(customer) : [] });
+    }
+  );
+
+  server.registerTool(
     "send_invoice",
     {
       description: "Send the customer a Square payment link for a draft invoice, by email or text. This contacts the customer.",
       inputSchema: {
         invoiceId: text(),
-        expectedTotal: z.number().describe("The total James approved; sending stops if it differs"),
+        expectedTotal: z.number().describe("The amount due James approved (total minus any deposits credited); sending stops if it differs"),
         channel: z.enum(["email", "text"]).optional(),
       },
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
@@ -316,8 +331,8 @@ export function createShopServer() {
     async ({ invoiceId, expectedTotal, channel }) => {
       const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } });
       if (!invoice) return refuse("Invoice not found");
-      if (Math.abs(invoice.total - expectedTotal) > 0.005) {
-        return refuse("Total does not match what was approved", { actualTotal: invoice.total });
+      if (Math.abs(amountDue(invoice) - expectedTotal) > 0.005) {
+        return refuse("Amount due does not match what was approved", { amountDue: amountDue(invoice) });
       }
       const result = await sendInvoice(invoiceId, channel);
       if (!result.ok) return refuse(result.error, result.extra);

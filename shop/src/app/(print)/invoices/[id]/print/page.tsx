@@ -47,7 +47,9 @@ export default async function PrintInvoicePage({ params }: Params) {
   const shopEmail = process.env.NEXT_PUBLIC_SHOP_EMAIL ?? "";
 
   const totalPaid = invoice.payments.reduce((s, p) => s + p.amount, 0);
-  const balance   = Math.max(0, invoice.total - totalPaid);
+  const isDeposit = invoice.kind === "DEPOSIT";
+  const due       = Math.max(0, invoice.total - invoice.credit);
+  const balance   = Math.max(0, due - totalPaid);
   const { customer, workOrder } = invoice;
   const { vehicle } = workOrder;
 
@@ -73,7 +75,7 @@ export default async function PrintInvoicePage({ params }: Params) {
             {shopEmail && <p className="text-sm text-gray-500">{shopEmail}</p>}
           </div>
           <div className="text-right">
-            <p className="text-3xl font-bold text-gray-900 tracking-tight">INVOICE</p>
+            <p className="text-3xl font-bold text-gray-900 tracking-tight">{isDeposit ? "DEPOSIT INVOICE" : "INVOICE"}</p>
             <p className="mt-1 font-mono text-sm text-gray-600">{invoice.number}</p>
             <span className={`mt-2 inline-block rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wide
               ${invoice.status === "PAID"    ? "bg-green-100 text-green-800" :
@@ -148,7 +150,15 @@ export default async function PrintInvoicePage({ params }: Params) {
             </tr>
           </thead>
           <tbody>
-            {workOrder.lineItems.map((item, i) => (
+            {isDeposit ? (
+              <tr className="bg-white">
+                <td className="py-2 px-3 text-xs text-gray-500">Deposit</td>
+                <td className="py-2 px-3 text-gray-800">Deposit toward {workOrder.number}. Credited in full on the final invoice.{invoice.notes ? ` ${invoice.notes}` : ""}</td>
+                <td className="py-2 px-3 text-right text-gray-600">1</td>
+                <td className="py-2 px-3 text-right text-gray-600">{fmt(invoice.total)}</td>
+                <td className="py-2 px-3 text-right font-medium text-gray-900">{fmt(invoice.total)}</td>
+              </tr>
+            ) : workOrder.lineItems.map((item, i) => (
               <tr key={item.id} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                 <td className="py-2 px-3 text-xs text-gray-500">{TYPE_LABELS[item.type]}</td>
                 <td className="py-2 px-3 text-gray-800">
@@ -177,9 +187,15 @@ export default async function PrintInvoicePage({ params }: Params) {
               <span>{fmt(invoice.taxAmount)}</span>
             </div>
             <div className="flex justify-between px-3 py-2.5 font-bold text-gray-900 bg-gray-50">
-              <span>Total</span>
+              <span>{isDeposit ? "Deposit" : "Total"}</span>
               <span>{fmt(invoice.total)}</span>
             </div>
+            {invoice.credit > 0 && (
+              <>
+                <div className="flex justify-between px-3 py-2 border-t border-gray-100 text-gray-600"><span>Deposits paid</span><span>−{fmt(invoice.credit)}</span></div>
+                <div className="flex justify-between px-3 py-2.5 font-bold text-gray-900 bg-gray-50 border-t border-gray-200"><span>Amount Due</span><span>{fmt(due)}</span></div>
+              </>
+            )}
             {totalPaid > 0 && (
               <>
                 <div className="flex justify-between px-3 py-2 border-t border-gray-100 text-green-700">

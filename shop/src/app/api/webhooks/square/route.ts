@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/db";
 import type { Invoice } from "@/generated/prisma";
+import { settleAfterPayment } from "@/lib/invoicing";
 
 async function recordPayment(
   invoice: Invoice,
@@ -26,24 +27,8 @@ async function recordPayment(
       },
     });
 
-    const allPayments = await tx.payment.findMany({ where: { invoiceId: invoice.id } });
-    const totalPaid = allPayments.reduce((s, p) => s + p.amount, 0);
-
-    if (totalPaid >= invoice.total - 0.01) {
-      await tx.invoice.update({
-        where: { id: invoice.id },
-        data: { status: "PAID", paidAt: new Date() },
-      });
-      await tx.workOrder.update({
-        where: { id: invoice.workOrderId },
-        data: { status: "PAID" },
-      });
-    } else {
-      await tx.invoice.update({
-        where: { id: invoice.id },
-        data: { status: "PARTIAL" },
-      });
-    }
+    // Paid in full against the amount due; only a FINAL invoice closes the job.
+    await settleAfterPayment(tx, invoice);
   });
 }
 

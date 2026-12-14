@@ -146,7 +146,7 @@ model WorkOrder {
   customer   Customer    @relation(fields: [customerId], references: [id])
   vehicle    Vehicle     @relation(fields: [vehicleId], references: [id])
   lineItems  LineItem[]
-  invoice    Invoice?
+  invoices   Invoice[]
   inspection Inspection?
   photos     WorkOrderPhoto[]
   parts      JobPart[]
@@ -217,8 +217,11 @@ enum LineItemType {
 model Invoice {
   id              String        @id @default(cuid())
   number          String        @unique // e.g. INV-202506-0001
-  workOrderId     String        @unique
+  workOrderId     String
   customerId      String
+  // DEPOSIT: up-front amount, no tax. FINAL: the whole job with tax, minus paid deposits (credit).
+  kind            InvoiceKind   @default(FINAL)
+  credit          Float         @default(0) // paid deposits applied to a FINAL invoice; amount due = total - credit
   squareInvoiceId  String?       // Square payment link ID after sending
   squareInvoiceUrl String?      // Public payment link URL from Square
   squareOrderId    String?       // Square order ID tied to the payment link
@@ -240,6 +243,12 @@ model Invoice {
 
   @@index([customerId])
   @@index([status])
+  @@index([workOrderId])
+}
+
+enum InvoiceKind {
+  DEPOSIT
+  FINAL
 }
 
 enum InvoiceStatus {
