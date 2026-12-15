@@ -151,7 +151,7 @@ export function VehicleForm({ customerId, vehicleId, defaultValues, onSuccess }:
       <div className="space-y-1 max-w-[160px]">
         <label className="text-sm font-medium text-gray-700">Mileage</label>
         <Input
-          {...register("mileage", { valueAsNumber: true })}
+          {...register("mileage", { setValueAs: (v) => (v === "" || v == null ? undefined : Number(v)) })}
           type="number"
           min={0}
           placeholder="45000"

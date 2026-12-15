@@ -133,7 +133,7 @@ export function WorkOrderForm({ defaultCustomerId, defaultVehicleId }: Props) {
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">Mileage In</label>
           <Input
-            {...register("mileageIn", { valueAsNumber: true })}
+            {...register("mileageIn", { setValueAs: (v) => (v === "" || v == null ? undefined : Number(v)) })}
             type="number"
             inputMode="numeric"
             min={0}

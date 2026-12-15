@@ -90,11 +90,11 @@ export function WorkOrderEditForm({ workOrderId, customerId, defaultValues }: Pr
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
             <label className="text-sm font-medium text-gray-700">Mileage In</label>
-            <Input {...register("mileageIn", { valueAsNumber: true })} type="number" min={0} />
+            <Input {...register("mileageIn", { setValueAs: (v) => (v === "" || v == null ? undefined : Number(v)) })} type="number" min={0} />
           </div>
           <div className="space-y-1">
             <label className="text-sm font-medium text-gray-700">Mileage Out</label>
-            <Input {...register("mileageOut", { valueAsNumber: true })} type="number" min={0} />
+            <Input {...register("mileageOut", { setValueAs: (v) => (v === "" || v == null ? undefined : Number(v)) })} type="number" min={0} />
           </div>
         </div>
       </div>
