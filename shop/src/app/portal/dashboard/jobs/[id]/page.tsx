@@ -8,7 +8,8 @@ import { PartsChecklist } from "@/components/portal/PartsChecklist";
 import { JobMessages } from "@/components/portal/JobMessages";
 import { AppointmentActions } from "@/components/portal/AppointmentActions";
 import { estimateState, type EstimateItem } from "@/lib/job-extras";
-import { changeRule, SLOT_LABEL } from "@/lib/job-schedule";
+import { changeRule, partsOf, SLOT_LABEL } from "@/lib/job-schedule";
+import { slotWindow } from "@/lib/google-calendar";
 
 export const metadata = { title: "Job — Hard Work Mobile", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
   const job = await prisma.workOrder.findFirst({
     where: { id, customerId: u.id },
     select: {
-      id: true, number: true, status: true, description: true, diagnosis: true, workPerformed: true,
+      id: true, number: true, status: true, description: true, diagnosis: true, workPerformed: true, vehicleId: true,
       recommendations: true, customerNotes: true, serviceLocation: true,
       scheduledAt: true, enRouteAt: true, startedAt: true, completedAt: true, createdAt: true, trackingToken: true,
       scheduledTimeSlot: true,
@@ -66,6 +67,19 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
   }
   const est = estimateState(job);
   const rule = changeRule(job);
+  // "Add to Google Calendar" link for the appointment window.
+  const gcal = job.scheduledAt && job.scheduledTimeSlot ? (() => {
+    const { startUtc, endUtc } = slotWindow(partsOf(job.scheduledAt), job.scheduledTimeSlot);
+    const z = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const qs = new URLSearchParams({
+      action: "TEMPLATE",
+      text: `Hard Work Mobile — ${job.description}`,
+      dates: `${z(startUtc)}/${z(endUtc)}`,
+      details: `${job.vehicle.year} ${job.vehicle.make} ${job.vehicle.model} · ${job.number} · (484) 593-3875`,
+      ...(job.serviceLocation ? { location: job.serviceLocation } : {}),
+    });
+    return `https://calendar.google.com/calendar/render?${qs}`;
+  })() : null;
 
   const status = STATUS[job.status] ?? job.status;
   const done = ["COMPLETED", "INVOICED", "PAID"].includes(job.status);
@@ -134,7 +148,13 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
         {job.serviceLocation && <p className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">Service location: {job.serviceLocation}</p>}
         {!job.scheduledAt && !done && <p className="mt-2 text-sm font-medium text-amber-700">Appointment date: to be set — we&apos;ll confirm it with you.</p>}
         {job.scheduledAt && job.scheduledTimeSlot && !done && (
-          <p className="mt-2 text-sm font-medium text-gray-900">Appointment: {fmtDate(job.scheduledAt, true)} · {SLOT_LABEL[job.scheduledTimeSlot]}</p>
+          <>
+            <p className="mt-2 text-sm font-medium text-gray-900">Appointment: {fmtDate(job.scheduledAt, true)} · {SLOT_LABEL[job.scheduledTimeSlot]}</p>
+            <p className="mt-1.5 flex flex-wrap gap-3 text-xs font-medium">
+              <a href={`/api/portal/jobs/${job.id}/calendar`} className="text-[#1e2833] underline">Add to calendar</a>
+              {gcal && <a href={gcal} target="_blank" rel="noopener noreferrer" className="text-[#1e2833] underline">Add to Google Calendar</a>}
+            </p>
+          </>
         )}
       </section>
 
@@ -249,6 +269,12 @@ export default async function PortalJobPage({ params }: { params: Promise<{ id: 
         </section>
       )}
       <JobMessages jobId={job.id} initialMessages={job.messages.map((m) => ({ id: m.id, fromCustomer: m.fromCustomer, body: m.body, createdAt: m.createdAt.toISOString() }))} />
+
+      {done && (
+        <Link href={`/portal/dashboard?tab=book&vehicle=${job.vehicleId}&again=${job.id}`} className="mt-5 block rounded-xl border border-[#d4af37] bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-[#1e2833] hover:bg-amber-100">
+          Book again for this vehicle →
+        </Link>
+      )}
 
       <p className="mt-6 text-xs text-gray-400">{job.scheduledAt ? `Appointment ${fmtDate(job.scheduledAt, true)} · ` : ""}Questions? Call (484) 593-3875</p>
     </div>

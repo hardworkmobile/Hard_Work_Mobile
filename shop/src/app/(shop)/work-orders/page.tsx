@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/work-orders/StatusBadge";
 
 import { requireStaffPage } from "@/lib/require-staff-page";
 interface Props {
-  searchParams: Promise<{ status?: string; page?: string }>;
+  searchParams: Promise<{ status?: string; page?: string; q?: string }>;
 }
 
 const STATUS_TABS: { label: string; value: WorkOrderStatus | "ALL" }[] = [
@@ -21,13 +21,26 @@ const STATUS_TABS: { label: string; value: WorkOrderStatus | "ALL" }[] = [
 
 export default async function WorkOrdersPage({ searchParams }: Props) {
   await requireStaffPage();
-  const { status: statusParam = "ALL", page: pageStr = "1" } = await searchParams;
+  const { status: statusParam = "ALL", page: pageStr = "1", q: rawQ = "" } = await searchParams;
+  const q = rawQ.trim().slice(0, 80);
   const page = Math.max(1, Number(pageStr));
   const limit = 25;
 
   const statusFilter = statusParam !== "ALL" ? (statusParam as WorkOrderStatus) : undefined;
 
-  const where = statusFilter ? { status: statusFilter } : {};
+  const ci = (v: string) => ({ contains: v, mode: "insensitive" as const });
+  const where = {
+    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(q ? {
+      AND: q.split(/\s+/).map((w) => ({
+        OR: [
+          { number: ci(w) }, { description: ci(w) },
+          { customer: { OR: [{ firstName: ci(w) }, { lastName: ci(w) }] } },
+          { vehicle: { OR: [{ make: ci(w) }, { model: ci(w) }, { licensePlate: ci(w) }] } },
+        ],
+      })),
+    } : {}),
+  };
 
   const [workOrders, total] = await Promise.all([
     prisma.workOrder.findMany({
@@ -64,13 +77,20 @@ export default async function WorkOrdersPage({ searchParams }: Props) {
         </Link>
       </div>
 
+      {/* Search */}
+      <form action="/work-orders" className="mb-3">
+        {statusParam !== "ALL" && <input type="hidden" name="status" value={statusParam} />}
+        <input name="q" defaultValue={q} placeholder="Search jobs: customer, vehicle, plate, WO#, description…" enterKeyHint="search"
+          className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:max-w-md" />
+      </form>
+
       {/* Status tabs — scrollable on mobile */}
       <div className="mb-4 -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
         <div className="flex gap-1 border-b border-gray-200 min-w-max">
           {STATUS_TABS.map(({ label, value }) => (
             <Link
               key={value}
-              href={`/work-orders?status=${value}`}
+              href={`/work-orders?status=${value}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
               className={`px-3 py-2 text-sm font-medium transition-colors border-b-2 -mb-px whitespace-nowrap ${
                 statusParam === value
                   ? "border-blue-600 text-blue-600"
@@ -169,10 +189,10 @@ export default async function WorkOrdersPage({ searchParams }: Props) {
               <span>{(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}</span>
               <div className="flex gap-2">
                 {page > 1 && (
-                  <Link href={`/work-orders?status=${statusParam}&page=${page - 1}`} className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-50">Prev</Link>
+                  <Link href={`/work-orders?status=${statusParam}&page=${page - 1}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-50">Prev</Link>
                 )}
                 {page < totalPages && (
-                  <Link href={`/work-orders?status=${statusParam}&page=${page + 1}`} className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-50">Next</Link>
+                  <Link href={`/work-orders?status=${statusParam}&page=${page + 1}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-50">Next</Link>
                 )}
               </div>
             </div>

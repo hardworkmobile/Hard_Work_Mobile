@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { PreferredTimeSlot } from "@/generated/prisma";
 import { requireStaff } from "@/lib/require-staff";
+import { bumpVehicleMileage } from "@/lib/vehicle-mileage";
 import { slotWindow } from "@/lib/google-calendar";
 
 const updateSchema = z.object({
@@ -76,6 +77,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     data: { ...rest, ...scheduling },
     include: { customer: true, vehicle: true, lineItems: true },
   });
+  await bumpVehicleMileage(workOrder.vehicleId, workOrder.mileageIn, workOrder.mileageOut);
 
   return NextResponse.json(workOrder);
 }

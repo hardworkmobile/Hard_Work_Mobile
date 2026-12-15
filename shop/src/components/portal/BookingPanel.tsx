@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, cardCls, inputCls, labelCls, primaryBtn } from "./ui";
 import { MAX_BOOKING_DAYS_AHEAD, PORTAL_SERVICES, PORTAL_SLOTS } from "@/lib/portal-config";
+import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 
 type Veh = { id: string; label: string };
 type Slots = { available: boolean; unknown?: boolean; morning: boolean; afternoon: boolean; evening: boolean };
@@ -27,6 +28,18 @@ export function BookingPanel({
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [openings, setOpenings] = useState<{ date: string; slot: string }[] | null>(null);
+
+  useEffect(() => {
+    fetch("/api/portal/openings").then((r) => (r.ok ? r.json() : { openings: [] }))
+      .then((d) => setOpenings(d.openings ?? []))
+      .catch(() => setOpenings([]));
+  }, []);
+
+  function takeOpening(o: { date: string; slot: string }) {
+    pickDate(o.date);
+    setF((c) => ({ ...c, date: o.date, slot: o.slot }));
+  }
 
   function pickDate(date: string) {
     setF((c) => ({ ...c, date, slot: "" }));
@@ -93,6 +106,25 @@ export function BookingPanel({
         <label className={labelCls}>What&apos;s going on? (symptoms, noises, warning lights)</label>
         <textarea value={f.issueDetails} onChange={set("issueDetails")} rows={3} maxLength={2000} className={inputCls} />
       </div>
+      {openings && openings.length > 0 && (
+        <div>
+          <label className={labelCls}>Next openings</label>
+          <div className="flex flex-wrap gap-2">
+            {openings.map((o) => {
+              const on = f.date === o.date && f.slot === o.slot;
+              const day = new Date(`${o.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+              const label = PORTAL_SLOTS.find((x) => x.value === o.slot)?.label ?? o.slot;
+              return (
+                <button key={o.date + o.slot} type="button" onClick={() => takeOpening(o)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium ${on ? "border-[#1e2833] bg-[#1e2833] text-white" : "border-gray-300 text-gray-700 hover:border-[#d4af37]"}`}>
+                  {day} · {label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-xs text-gray-400">Tap one, or pick any date below.</p>
+        </div>
+      )}
       <div>
         <label className={labelCls}>Date</label>
         <input type="date" value={f.date} min={today} max={last} onChange={(e) => pickDate(e.target.value)} required className={inputCls} />
@@ -121,7 +153,7 @@ export function BookingPanel({
       )}
       <div>
         <label className={labelCls}>Where should we come?</label>
-        <input value={f.address} onChange={set("address")} required minLength={5} maxLength={300} className={inputCls} placeholder="123 Main St, West Chester, PA 19380" />
+        <AddressAutocomplete value={f.address} onChange={(v) => setF((c) => ({ ...c, address: v }))} required className={inputCls} placeholder="123 Main St, West Chester, PA 19380" />
       </div>
       {msg && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{msg}</p>}
       <button type="submit" disabled={busy || !f.slot} className={`${primaryBtn} w-full`}>{busy ? "Sending…" : "Send Request"}</button>

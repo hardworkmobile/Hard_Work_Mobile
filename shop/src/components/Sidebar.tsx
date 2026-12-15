@@ -18,8 +18,10 @@ import {
   MessageSquareQuote,
   Menu,
   X,
+  Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { GlobalSearch } from "./GlobalSearch";
 
 const navItems = [
   { href: "/dashboard",        label: "Dashboard",   icon: LayoutDashboard },
@@ -43,6 +45,8 @@ function NavContent({ pathname, isAdmin, user, onNavigate }: {
         <Wrench className="h-5 w-5 text-blue-600" />
         <span className="font-semibold text-gray-900">Shop Manager</span>
       </div>
+
+      <div className="px-3 pt-3"><GlobalSearch onNavigate={onNavigate} /></div>
 
       <nav className="flex-1 overflow-y-auto p-3">
         <ul className="space-y-1">
@@ -114,6 +118,7 @@ export function Sidebar() {
   const user = session?.user as { name?: string; email?: string; role?: string } | undefined;
   const isAdmin = user?.role === "ADMIN";
   const [open, setOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
 
   return (
     <>
@@ -123,13 +128,23 @@ export function Sidebar() {
           <Wrench className="h-5 w-5 text-blue-600" />
           <span className="font-semibold text-gray-900">Shop Manager</span>
         </div>
-        <button
-          onClick={() => setOpen(!open)}
-          className="rounded-md p-2 text-gray-600 hover:bg-gray-100"
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-1">
+          <button onClick={() => setSearching((s) => !s)} aria-label="Search" className="rounded-md p-2 text-gray-600 hover:bg-gray-100">
+            {searching ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+          </button>
+          <button
+            onClick={() => setOpen(!open)}
+            className="rounded-md p-2 text-gray-600 hover:bg-gray-100"
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
+      {searching && (
+        <div className="fixed left-0 right-0 top-14 z-40 border-b border-gray-200 bg-gray-50 p-3 md:hidden">
+          <GlobalSearch autoFocus onNavigate={() => setSearching(false)} />
+        </div>
+      )}
 
       {/* Mobile overlay */}
       {open && (

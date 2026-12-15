@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, cardCls, inputCls, labelCls, primaryBtn } from "./ui";
+import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 
 export type PortalProfile = {
   firstName: string; lastName: string; email: string | null; phone: string;
@@ -107,7 +108,7 @@ function Details({ profile }: { profile: PortalProfile }) {
         <div><label className={labelCls}>First name</label><input value={f.firstName} onChange={set("firstName")} required maxLength={80} className={inputCls} /></div>
         <div><label className={labelCls}>Last name</label><input value={f.lastName} onChange={set("lastName")} required maxLength={80} className={inputCls} /></div>
       </div>
-      <div><label className={labelCls}>Street address</label><input value={f.address} onChange={set("address")} maxLength={200} className={inputCls} autoComplete="street-address" /></div>
+      <div><label className={labelCls}>Street address</label><AddressAutocomplete value={f.address} onChange={(v) => { setF((c) => ({ ...c, address: v })); setOk(false); }} onPickParts={(p) => setF((c) => ({ ...c, address: p.line1 || c.address, city: p.city || c.city, state: p.state || c.state, zip: p.zip || c.zip }))} className={inputCls} /></div>
       <div className="grid grid-cols-6 gap-2">
         <div className="col-span-3"><label className={labelCls}>City</label><input value={f.city} onChange={set("city")} maxLength={80} className={inputCls} /></div>
         <div className="col-span-1"><label className={labelCls}>State</label><input value={f.state} onChange={set("state")} maxLength={20} className={inputCls} /></div>

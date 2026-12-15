@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
-import { sendEmail, brandedEmail } from "@/lib/email";
+import { sendEmail, brandedEmail, appUrl } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import type { VerificationPurpose } from "@/generated/prisma";
 
@@ -108,5 +108,8 @@ export function sendCodeByEmail(to: string, code: string, heading = "Your sign-i
 }
 
 export function sendCodeBySms(to: string, code: string) {
-  return sendSms({ to, message: `Hard Work Mobile: your code is ${code}. It expires in 10 minutes. Don't share it.` });
+  // The last line is the standard "domain-bound code" format: phones offer the code
+  // above the keyboard on this site with one tap.
+  const host = (() => { try { return new URL(appUrl()).hostname; } catch { return "hardworkmobile.com"; } })();
+  return sendSms({ to, message: `Hard Work Mobile: your code is ${code}. It expires in 10 minutes. Don't share it.\n\n@${host} #${code}` });
 }

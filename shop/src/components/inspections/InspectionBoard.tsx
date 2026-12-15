@@ -33,6 +33,25 @@ export function InspectionBoard({
   const [uploading, setUploading]   = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeItemId = useRef<string | null>(null);
+  const [followed, setFollowed] = useState<Record<string, string>>({});
+
+  // Everything not yet looked at (one section, or the whole sheet) becomes Good.
+  async function markRestGood(category: string | null) {
+    const left = items.filter((i) => i.condition === "NOT_INSPECTED" && (!category || i.category === category)).length;
+    if (!left) return;
+    if (!category && !confirm(`Mark all ${left} remaining items Good?`)) return;
+    setItems((prev) => prev.map((i) => (i.condition === "NOT_INSPECTED" && (!category || i.category === category) ? { ...i, condition: "GOOD" } : i)));
+    const res = await fetch(`/api/inspections/${inspectionId}/items`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category }) });
+    if (!res.ok) alert("Couldn't save. Refresh and try again.");
+  }
+
+  // A finding becomes a line item on this job, or a reminder for later.
+  async function followUp(itemId: string, action: "lineItem" | "reminder") {
+    setFollowed((f) => ({ ...f, [itemId]: "…" }));
+    const res = await fetch(`/api/inspections/${inspectionId}/items/${itemId}/follow-up`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+    const r = await res.json().catch(() => ({}));
+    setFollowed((f) => ({ ...f, [itemId]: res.ok ? (action === "lineItem" ? "Added to the job's line items ($100 placeholder; edit the price there)" : "Reminder set for 3 months") : (r.error ?? "Couldn't do that") }));
+  }
 
   async function updateCondition(itemId: string, condition: string) {
     setItems((prev) => prev.map((i) => i.id === itemId ? { ...i, condition } : i));
@@ -123,7 +142,7 @@ export function InspectionBoard({
       />
 
       {/* Summary bar */}
-      <div className="flex gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm">
         {CONDITIONS.filter((c) => c.value !== "NOT_INSPECTED").map((c) => (
           <div key={c.value} className="flex items-center gap-1.5">
             <span className={`h-2.5 w-2.5 rounded-full ${c.color}`} />
@@ -131,6 +150,9 @@ export function InspectionBoard({
           </div>
         ))}
         <span className="ml-auto text-gray-400">{counts.NOT_INSPECTED} remaining</span>
+        {counts.NOT_INSPECTED > 0 && (
+          <button onClick={() => markRestGood(null)} className="rounded border border-green-300 bg-white px-2 py-0.5 text-xs font-semibold text-green-700 hover:bg-green-50">Mark all remaining Good</button>
+        )}
       </div>
 
       {/* Categories */}
@@ -157,6 +179,11 @@ export function InspectionBoard({
 
             {isOpen && (
               <div className="divide-y divide-gray-100 border-t border-gray-100">
+                {sectionItems.some((i) => i.condition === "NOT_INSPECTED") && (
+                  <div className="flex justify-end bg-white px-4 py-2">
+                    <button onClick={() => markRestGood(section.category)} className="text-xs font-semibold text-green-700 hover:underline">Mark the rest of {section.category} Good</button>
+                  </div>
+                )}
                 {sectionItems.map((item) => {
                   const style = conditionStyle(item.condition);
                   return (
@@ -179,6 +206,17 @@ export function InspectionBoard({
                           ))}
                         </div>
                       </div>
+
+                      {(item.condition === "NEEDS_SERVICE" || item.condition === "FAIR") && (
+                        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                          {followed[item.id] ? <span className="text-gray-600">{followed[item.id]}</span> : (
+                            <>
+                              <button onClick={() => followUp(item.id, "lineItem")} className="rounded border border-gray-300 bg-white px-2 py-1 font-medium text-gray-700 hover:bg-gray-50">+ Add to this job</button>
+                              <button onClick={() => followUp(item.id, "reminder")} className="rounded border border-gray-300 bg-white px-2 py-1 font-medium text-gray-700 hover:bg-gray-50">Remind in 3 months</button>
+                            </>
+                          )}
+                        </div>
+                      )}
 
                       {/* Notes */}
                       <textarea

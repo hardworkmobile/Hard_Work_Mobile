@@ -52,7 +52,7 @@ export function AppointmentActions({ jobId, canReschedule, canCancel, reason }: 
         <div className="space-y-3">
           <h2 className="text-sm font-semibold text-gray-900">Pick a new time</h2>
           <p className="text-xs text-gray-500">Only open times are shown, at least {CHANGE_CUTOFF_HOURS} hours from now. Your calendar invite is updated automatically.</p>
-          <SlotPicker minDaysAhead={1} value={pick} onChange={setPick} />
+          <SlotPicker minDaysAhead={1} minHours={24} value={pick} onChange={setPick} />
           {error && <p className="text-sm text-red-600">{error}</p>}
           <div className="flex gap-2">
             <button disabled={busy || !pick.date || !pick.slot} onClick={move} className={`${primaryBtn} flex-1`}>{busy ? "Saving…" : "Confirm New Time"}</button>

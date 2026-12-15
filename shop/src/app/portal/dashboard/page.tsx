@@ -16,11 +16,11 @@ const BR_STATUS: Record<string, string> = {
 };
 const TABS = ["jobs", "book", "requests", "invoices", "vehicles", "account", "reviews"];
 
-export default async function PortalDashboardPage({ searchParams }: { searchParams: Promise<{ tab?: string; vehicle?: string; reminder?: string }> }) {
+export default async function PortalDashboardPage({ searchParams }: { searchParams: Promise<{ tab?: string; vehicle?: string; reminder?: string; again?: string }> }) {
   const session = await auth();
   const u = session?.user as { id?: string; userType?: string } | undefined;
   if (!u?.id || u.userType !== "customer") redirect("/portal/login");
-  const { tab, vehicle: prefillVehicle, reminder: prefillReminder } = await searchParams;
+  const { tab, vehicle: prefillVehicle, reminder: prefillReminder, again } = await searchParams;
 
   const customer = await prisma.customer.findUnique({
     where: { id: u.id },
@@ -74,9 +74,11 @@ export default async function PortalDashboardPage({ searchParams }: { searchPara
   const reminder = prefillReminder
     ? await prisma.serviceReminder.findFirst({ where: { id: prefillReminder, customerId: u.id }, select: { service: true, vehicleId: true } })
     : null;
+  // "Book again" pre-fills from one of this customer's own past jobs.
+  const pastJob = again ? customer.workOrders.find((w) => w.id === again) : undefined;
   const bookPrefill = {
-    vehicleId: reminder?.vehicleId ?? (vehicles.some((v) => v.id === prefillVehicle) ? prefillVehicle! : undefined),
-    details: reminder ? `Scheduled maintenance: ${reminder.service}` : undefined,
+    vehicleId: reminder?.vehicleId ?? pastJob?.vehicleId ?? (vehicles.some((v) => v.id === prefillVehicle) ? prefillVehicle! : undefined),
+    details: reminder ? `Scheduled maintenance: ${reminder.service}` : pastJob ? `Same as last time (${pastJob.number}): ${pastJob.description}` : undefined,
   };
 
   const invoices = customer.invoices

@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CustomerVehiclePicker } from "./CustomerVehiclePicker";
 import { TimeSlotPicker } from "./TimeSlotPicker";
 import { AddressChoices } from "./AddressChoices";
+import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 
 const schema = z.object({
   description: z.string().min(1, "Required — describe what the customer is reporting"),
@@ -35,6 +36,7 @@ export function WorkOrderForm({ defaultCustomerId, defaultVehicleId }: Props) {
   const [vehicleId, setVehicleId] = useState(defaultVehicleId ?? "");
   const [pickError, setPickError] = useState("");
   const [scheduledTimeSlot, setScheduledTimeSlot] = useState("");
+  const [lastMiles, setLastMiles] = useState<number | null>(null);
 
   const {
     register,
@@ -77,6 +79,7 @@ export function WorkOrderForm({ defaultCustomerId, defaultVehicleId }: Props) {
         defaultCustomerId={defaultCustomerId}
         defaultVehicleId={defaultVehicleId}
         onCustomerChange={setCustomerId}
+        onVehicleInfo={(v) => setLastMiles(v?.mileage ?? null)}
         onVehicleChange={setVehicleId}
       />
       {pickError && <p className="text-xs text-red-600">{pickError}</p>}
@@ -100,7 +103,13 @@ export function WorkOrderForm({ defaultCustomerId, defaultVehicleId }: Props) {
         </div>
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">Service Location</label>
-          <Input {...register("serviceLocation")} placeholder="Customer's driveway address…" />
+          <input type="hidden" {...register("serviceLocation")} />
+          <AddressAutocomplete
+            value={location}
+            onChange={(v) => setValue("serviceLocation", v, { shouldDirty: true })}
+            placeholder="Customer's driveway address…"
+            className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
           <AddressChoices
             customerId={customerId}
             current={location}
@@ -126,9 +135,15 @@ export function WorkOrderForm({ defaultCustomerId, defaultVehicleId }: Props) {
           <Input
             {...register("mileageIn", { valueAsNumber: true })}
             type="number"
+            inputMode="numeric"
             min={0}
-            placeholder="62500"
+            placeholder={lastMiles ? `Last on file: ${lastMiles.toLocaleString()}` : "62500"}
           />
+          {lastMiles != null && (
+            <button type="button" onClick={() => setValue("mileageIn", lastMiles, { shouldDirty: true })} className="text-xs text-blue-700 hover:underline">
+              Use last on file ({lastMiles.toLocaleString()} mi)
+            </button>
+          )}
         </div>
       </div>
 

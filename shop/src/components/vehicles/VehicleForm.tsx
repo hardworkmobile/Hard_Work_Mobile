@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { decodeVin, VIN_PATTERN } from "@/lib/vin-decode";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -38,14 +40,30 @@ export function VehicleForm({ customerId, vehicleId, defaultValues, onSuccess }:
   const router = useRouter();
   const isEditing = !!vehicleId;
 
+  const [vinNote, setVinNote] = useState("");
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { year: currentYear, ...defaultValues },
   });
+
+  // A full VIN fills in year, make, model and trim.
+  async function lookupVin(raw: string) {
+    if (!VIN_PATTERN.test(raw.trim())) { setVinNote(""); return; }
+    setVinNote("Looking up VIN…");
+    const d = await decodeVin(raw);
+    if (!d) { setVinNote("Couldn't decode that VIN. Fill in the details by hand."); return; }
+    setValue("vin", d.vin);
+    setValue("year", d.year, { shouldValidate: true });
+    setValue("make", d.make, { shouldValidate: true });
+    setValue("model", d.model, { shouldValidate: true });
+    if (d.trim) setValue("trim", d.trim);
+    setVinNote(`Filled in: ${d.year} ${d.make} ${d.model}${d.trim ? ` ${d.trim}` : ""}. Check it looks right.`);
+  }
 
   async function onSubmit(data: FormValues) {
     const url = isEditing
@@ -115,11 +133,13 @@ export function VehicleForm({ customerId, vehicleId, defaultValues, onSuccess }:
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">VIN</label>
           <Input
-            {...register("vin")}
-            placeholder="1HGCM82633A004352"
+            {...register("vin", { onChange: (e) => lookupVin(e.target.value) })}
+            placeholder="Paste to fill year/make/model"
             maxLength={17}
             className="font-mono uppercase"
+            autoComplete="off"
           />
+          {vinNote && <p className="text-xs text-gray-500">{vinNote}</p>}
         </div>
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">License Plate</label>

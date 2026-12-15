@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { CONVERSIONS, reportConversion } from "@/lib/analytics";
+import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 
 const VEHICLE_MAKES = [
   "Acura", "Alfa Romeo", "Audi", "BMW", "Buick", "Cadillac", "Chevrolet",
@@ -291,7 +292,7 @@ export default function BookingRequestForm({ defaultService = "", source = "cont
           <SectionHeader number="5" title="Service Location" />
           <div>
             <label htmlFor="br-address" className={labelCls}>Where should we come? *</label>
-            <input id="br-address" type="text" name="serviceAddress" value={form.serviceAddress} onChange={handleChange} placeholder="123 Main St, West Chester, PA 19380" required className={inputCls} />
+            <AddressAutocomplete id="br-address" name="serviceAddress" value={form.serviceAddress} onChange={(v) => setForm((c) => ({ ...c, serviceAddress: v }))} placeholder="123 Main St, West Chester, PA 19380" required className={inputCls} />
             <p className="text-xs text-gray-400 mt-1.5">Home, workplace, or wherever your vehicle will be parked.</p>
           </div>
         </section>

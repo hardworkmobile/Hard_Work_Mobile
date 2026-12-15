@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { inputCls, labelCls } from "./ui";
 import { MAX_BOOKING_DAYS_AHEAD, PORTAL_SLOTS } from "@/lib/portal-config";
 
@@ -8,8 +8,10 @@ type Slots = { available: boolean; unknown?: boolean; morning: boolean; afternoo
 const isoDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
 
 /** Date input + the three slots, greyed out when the calendar says they're taken. */
-export function SlotPicker({ minDaysAhead = 0, value, onChange }: {
+export function SlotPicker({ minDaysAhead = 0, minHours = 0, value, onChange }: {
   minDaysAhead?: number;
+  /** Openings sooner than this aren't suggested (reschedule's cutoff). */
+  minHours?: number;
   value: { date: string; slot: string };
   onChange: (v: { date: string; slot: string }) => void;
 }) {
@@ -20,6 +22,12 @@ export function SlotPicker({ minDaysAhead = 0, value, onChange }: {
   const [slots, setSlots] = useState<Slots | null>(null);
   const [checking, setChecking] = useState(false);
   const req = useRef(0);
+  const [openings, setOpenings] = useState<{ date: string; slot: string }[]>([]);
+
+  useEffect(() => {
+    fetch(`/api/portal/openings?minHours=${minHours}`).then((r) => (r.ok ? r.json() : { openings: [] }))
+      .then((d) => setOpenings(d.openings ?? [])).catch(() => {});
+  }, [minHours]);
 
   function pick(date: string) {
     onChange({ date, slot: "" });
@@ -34,6 +42,21 @@ export function SlotPicker({ minDaysAhead = 0, value, onChange }: {
 
   return (
     <div className="space-y-2">
+      {openings.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          <span className="w-full text-xs font-medium text-gray-500">Next openings</span>
+          {openings.map((o) => {
+            const on = value.date === o.date && value.slot === o.slot;
+            const day = new Date(`${o.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+            return (
+              <button key={o.date + o.slot} type="button" onClick={() => { pick(o.date); onChange({ date: o.date, slot: o.slot }); }}
+                className={`rounded-full border px-2.5 py-1 text-xs ${on ? "border-[#d4af37] bg-amber-50 font-semibold" : "border-gray-200 hover:border-[#d4af37]"}`}>
+                {day} · {PORTAL_SLOTS.find((x) => x.value === o.slot)?.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div>
         <label className={labelCls}>Date</label>
         <input type="date" value={value.date} min={min} max={max} onChange={(e) => pick(e.target.value)} className={inputCls} />

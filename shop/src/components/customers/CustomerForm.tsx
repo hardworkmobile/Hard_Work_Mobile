@@ -9,6 +9,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 
 const schema = z.object({
   firstName: z.string().min(1, "Required"),
@@ -32,11 +33,14 @@ interface CustomerFormProps {
 export function CustomerForm({ customerId, defaultValues }: CustomerFormProps) {
   const router = useRouter();
   const isEditing = !!customerId;
-  const [saveError, setSaveError] = useState<{ message: string; existingCustomerId?: string } | null>(null);
+  const [saveError, setSaveError] = useState<{ message: string; existingCustomerId?: string; duplicatePhone?: boolean } | null>(null);
+  const [allowDuplicatePhone, setAllowDuplicatePhone] = useState(false);
 
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -51,7 +55,7 @@ export function CustomerForm({ customerId, defaultValues }: CustomerFormProps) {
     const res = await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
+      body: JSON.stringify(isEditing ? data : { ...data, allowDuplicatePhone }),
     });
 
     if (!res.ok) {
@@ -59,6 +63,7 @@ export function CustomerForm({ customerId, defaultValues }: CustomerFormProps) {
       setSaveError({
         message: body.error ?? `Couldn't save customer (error ${res.status}).`,
         existingCustomerId: body.existingCustomerId,
+        duplicatePhone: body.duplicatePhone,
       });
       return;
     }
@@ -109,20 +114,32 @@ export function CustomerForm({ customerId, defaultValues }: CustomerFormProps) {
       {/* Address */}
       <div className="space-y-1">
         <label className="text-sm font-medium text-gray-700">Street Address</label>
-        <Input {...register("address")} placeholder="123 Main St" />
+        <input type="hidden" {...register("address")} />
+        <AddressAutocomplete
+          value={watch("address") ?? ""}
+          onChange={(v) => setValue("address", v, { shouldDirty: true })}
+          onPickParts={(p) => {
+            setValue("address", p.line1 || watch("address") || "", { shouldDirty: true });
+            if (p.city) setValue("city", p.city, { shouldDirty: true });
+            if (p.state) setValue("state", p.state, { shouldDirty: true });
+            if (p.zip) setValue("zip", p.zip, { shouldDirty: true });
+          }}
+          placeholder="Start typing an address…"
+          className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+        />
       </div>
       <div className="grid grid-cols-3 gap-4">
         <div className="col-span-1 space-y-1">
           <label className="text-sm font-medium text-gray-700">City</label>
-          <Input {...register("city")} placeholder="Austin" />
+          <Input {...register("city")} placeholder="Exton" />
         </div>
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">State</label>
-          <Input {...register("state")} placeholder="TX" maxLength={2} className="uppercase" />
+          <Input {...register("state")} placeholder="PA" maxLength={2} className="uppercase" />
         </div>
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">ZIP</label>
-          <Input {...register("zip")} placeholder="78701" maxLength={10} />
+          <Input {...register("zip")} placeholder="19341" maxLength={10} />
         </div>
       </div>
 
@@ -146,6 +163,12 @@ export function CustomerForm({ customerId, defaultValues }: CustomerFormProps) {
             >
               Open that customer →
             </Link>
+          )}
+          {saveError.duplicatePhone && (
+            <label className="mt-2 flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={allowDuplicatePhone} onChange={(e) => setAllowDuplicatePhone(e.target.checked)} />
+              It&apos;s a different person sharing this number. Create them anyway.
+            </label>
           )}
         </div>
       )}

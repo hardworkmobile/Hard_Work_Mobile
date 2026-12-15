@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/require-staff";
+import { findByPhone } from "@/lib/customer-dupes";
 
 const customerSchema = z.object({
   firstName: z.string().min(1, "First name required"),
@@ -82,6 +83,17 @@ export async function POST(req: NextRequest) {
           error: `${clash.firstName} ${clash.lastName} already uses ${email}. Open their record instead, or leave the email blank.`,
           existingCustomerId: clash.id,
         },
+        { status: 409 }
+      );
+    }
+  }
+
+  // Same phone already on file? Usually a returning customer; let the form decide.
+  if (!body?.allowDuplicatePhone) {
+    const twin = await findByPhone(data.phone);
+    if (twin) {
+      return NextResponse.json(
+        { error: `${twin.firstName} ${twin.lastName} already has this phone number.`, existingCustomerId: twin.id, duplicatePhone: true },
         { status: 409 }
       );
     }

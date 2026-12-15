@@ -91,7 +91,10 @@ export default async function PortalVehiclePage({ params }: { params: Promise<{ 
                   </ul>
                 )}
                 {w.recommendations && <p className="mt-2 text-xs text-gray-500"><span className="font-semibold">Recommended:</span> {w.recommendations}</p>}
-                <Link href={`/portal/dashboard/jobs/${w.id}`} className="mt-2 inline-block text-xs font-medium text-[#1e2833] underline print:hidden">Full details</Link>
+                <span className="mt-2 flex gap-4 print:hidden">
+                  <Link href={`/portal/dashboard/jobs/${w.id}`} className="text-xs font-medium text-[#1e2833] underline">Full details</Link>
+                  <Link href={`/portal/dashboard?tab=book&vehicle=${v.id}&again=${w.id}`} className="text-xs font-medium text-[#1e2833] underline">Book again</Link>
+                </span>
               </li>
             );
           })}

@@ -122,6 +122,14 @@ export default async function WorkOrderDetailPage({ params }: Params) {
             currentStatus={wo.status}
             invoiceVoided={finalVoided}
             hasSchedule={!!(wo.scheduledAt && wo.scheduledTimeSlot)}
+            finish={{
+              subtotal: Math.round(itemsTotal * 100) / 100,
+              tax: Math.round(itemsTotal * PA_SALES_TAX * 100) / 100,
+              deposits: Math.round(wo.invoices.filter((i) => i.kind === "DEPOSIT" && i.status === "PAID").reduce((t, i) => t + i.payments.reduce((a, p) => a + p.amount, 0), 0) * 100) / 100,
+              itemCount: wo.lineItems.length,
+              mileageIn: wo.mileageIn,
+              mileageOut: wo.mileageOut,
+            }}
           />
           <StartInspectionButton
             workOrderId={id}

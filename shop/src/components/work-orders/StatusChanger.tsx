@@ -24,11 +24,14 @@ export function StatusChanger({
   currentStatus,
   invoiceVoided = false,
   hasSchedule = false,
+  finish,
 }: {
   workOrderId: string;
   currentStatus: WorkOrderStatus;
   invoiceVoided?: boolean;
   hasSchedule?: boolean;
+  /** Totals for the one-step "Complete & Invoice". */
+  finish?: { subtotal: number; tax: number; deposits: number; itemCount: number; mileageIn: number | null; mileageOut: number | null };
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -37,6 +40,8 @@ export function StatusChanger({
   const [promptDate, setPromptDate] = useState("");
   const [promptSlot, setPromptSlot] = useState("");
 
+  const [showFinish, setShowFinish] = useState(false);
+  const [mileageOut, setMileageOut] = useState(finish?.mileageOut != null ? String(finish.mileageOut) : "");
   const nextStatus = NEXT_STATUS[currentStatus];
   const label = NEXT_LABEL[currentStatus];
 
@@ -121,6 +126,28 @@ export function StatusChanger({
     router.refresh();
   }
 
+  // Complete the job and create its final invoice in one go, then open the invoice to send or charge.
+  async function completeAndInvoice() {
+    setLoading(true); setMessage(null);
+    const miles = mileageOut.trim() ? parseInt(mileageOut.replace(/[^0-9]/g, ""), 10) : null;
+    if (miles != null && Number.isFinite(miles)) {
+      const put = await fetch(`/api/work-orders/${workOrderId}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mileageOut: miles }) });
+      if (!put.ok) { setLoading(false); setMessage({ text: "Couldn't save mileage out. Try again.", error: true }); return; }
+    }
+    if (currentStatus === "IN_PROGRESS") {
+      const done = await patchStatus("COMPLETED");
+      if (!done) { setLoading(false); setMessage({ text: "Couldn't mark the job complete. Try again.", error: true }); return; }
+    }
+    const res = await fetch(`/api/work-orders/${workOrderId}/invoice`, { method: "POST" });
+    const r = await res.json().catch(() => ({}));
+    setLoading(false);
+    if (res.ok) { router.push(`/invoices/${r.id}`); return; }
+    // The job is complete either way; show why the invoice wasn't made.
+    setShowFinish(false);
+    setMessage({ text: `Job marked complete, but no invoice yet: ${r.error ?? "try Create Invoice."}`, error: true });
+    router.refresh();
+  }
+
   async function createInvoice() {
     setLoading(true);
     const res = await fetch(`/api/work-orders/${workOrderId}/invoice`, { method: "POST" });
@@ -152,6 +179,32 @@ export function StatusChanger({
   const canCreateInvoice =
     currentStatus === "COMPLETED" || (currentStatus === "INVOICED" && invoiceVoided);
 
+  if (showFinish && finish) {
+    const total = Math.round((finish.subtotal + finish.tax) * 100) / 100;
+    const due = Math.max(0, Math.round((total - finish.deposits) * 100) / 100);
+    const fmt = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
+    return (
+      <div className="w-full max-w-sm space-y-2 rounded-lg border border-gray-200 bg-white p-3 text-sm">
+        <p className="font-semibold text-gray-900">Complete &amp; invoice</p>
+        <dl className="space-y-0.5 text-gray-600">
+          <div className="flex justify-between"><dt>{finish.itemCount} line item{finish.itemCount === 1 ? "" : "s"}</dt><dd>{fmt(finish.subtotal)}</dd></div>
+          <div className="flex justify-between"><dt>Tax</dt><dd>{fmt(finish.tax)}</dd></div>
+          {finish.deposits > 0 && <div className="flex justify-between"><dt>Deposits paid</dt><dd>−{fmt(finish.deposits)}</dd></div>}
+          <div className="flex justify-between border-t border-gray-100 pt-1 font-bold text-gray-900"><dt>Amount due</dt><dd>{fmt(due)}</dd></div>
+        </dl>
+        <label className="block text-xs font-medium text-gray-500">
+          Mileage out {finish.mileageIn != null && <span className="font-normal text-gray-400">(in: {finish.mileageIn.toLocaleString()})</span>}
+          <Input value={mileageOut} onChange={(e) => setMileageOut(e.target.value)} inputMode="numeric" placeholder="Optional" className="mt-1" />
+        </label>
+        <div className="flex gap-2 pt-1">
+          <Button onClick={completeAndInvoice} disabled={loading}>{loading ? "Working…" : "Complete & Open Invoice"}</Button>
+          <Button variant="ghost" onClick={() => setShowFinish(false)} disabled={loading}>Back</Button>
+        </div>
+        <p className="text-xs text-gray-400">Next screen: text/email the payment link or charge the card reader.</p>
+      </div>
+    );
+  }
+
   if (showSchedulePrompt) {
     return (
       <div className="w-full max-w-sm space-y-2 rounded-lg border border-gray-200 bg-white p-3">
@@ -172,14 +225,17 @@ export function StatusChanger({
 
   return (
     <div>
-      <div className="flex items-center gap-2">
-        {canCreateInvoice && (
+      <div className="flex flex-wrap items-center gap-2">
+        {canCreateInvoice && !(finish && finish.itemCount > 0 && currentStatus === "COMPLETED" && !invoiceVoided) && (
           <Button onClick={createInvoice} disabled={loading}>
             {loading ? "Creating…" : invoiceVoided ? "Create New Invoice" : "Create Invoice"}
           </Button>
         )}
+        {finish && finish.itemCount > 0 && (currentStatus === "IN_PROGRESS" || (currentStatus === "COMPLETED" && !invoiceVoided)) && (
+          <Button onClick={() => setShowFinish(true)} disabled={loading}>Complete &amp; Invoice</Button>
+        )}
         {nextStatus && label && currentStatus !== "COMPLETED" && (
-          <Button onClick={advance} disabled={loading}>
+          <Button onClick={advance} disabled={loading} variant={currentStatus === "IN_PROGRESS" && finish && finish.itemCount > 0 ? "secondary" : "primary"}>
             {loading ? "Updating…" : label}
           </Button>
         )}

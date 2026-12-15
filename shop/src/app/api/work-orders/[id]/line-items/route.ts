@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { LineItemType } from "@/generated/prisma";
 import { requireStaff } from "@/lib/require-staff";
+import { lineItemsLocked } from "@/lib/line-item-lock";
 
 const schema = z.object({
   type: z.nativeEnum(LineItemType),
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (!requireStaff(await auth())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id: workOrderId } = await params;
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
   const result = schema.safeParse(body);
 
   if (!result.success) {
@@ -28,6 +29,9 @@ export async function POST(req: NextRequest, { params }: Params) {
       { status: 422 }
     );
   }
+
+  const locked = await lineItemsLocked(workOrderId);
+  if (locked) return NextResponse.json({ error: locked }, { status: locked === "Work order not found" ? 404 : 409 });
 
   const { quantity, unitPrice, ...rest } = result.data;
   const total = Math.round(quantity * unitPrice * 100) / 100;

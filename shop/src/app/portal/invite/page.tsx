@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PortalAuthShell, portalInputCls, portalButtonCls } from "@/components/portal/PortalAuthShell";
 import { formatPhone } from "@/lib/utils";
+import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 
 type Info = {
   customer: { firstName: string; lastName: string; email: string | null; phone: string; address: string | null; city: string | null; state: string | null; zip: string | null; smsOptIn: boolean };
@@ -101,7 +102,7 @@ export default function PortalInvitePage() {
           )}
           {note && <p className="mt-1 text-xs text-green-700">{note}</p>}
         </div>
-        <input value={f.address} onChange={set("address")} placeholder="Street address" maxLength={200} className={portalInputCls} autoComplete="street-address" />
+        <AddressAutocomplete value={f.address} onChange={(v) => setF((c) => ({ ...c, address: v }))} onPickParts={(p) => setF((c) => ({ ...c, address: p.line1 || c.address, city: p.city || c.city, state: p.state || c.state, zip: p.zip || c.zip }))} placeholder="Street address" className={portalInputCls} />
         <div className="grid grid-cols-[1fr_4rem_5.5rem] gap-2">
           <input value={f.city} onChange={set("city")} placeholder="City" maxLength={80} className={portalInputCls} autoComplete="address-level2" />
           <input value={f.state} onChange={set("state")} placeholder="State" maxLength={30} className={portalInputCls} autoComplete="address-level1" />
