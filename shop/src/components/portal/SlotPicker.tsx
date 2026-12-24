@@ -8,7 +8,7 @@ type Slots = { available: boolean; unknown?: boolean; morning: boolean; afternoo
 const isoDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
 
 /** Date input + the three slots, greyed out when the calendar says they're taken. */
-export function SlotPicker({ minDaysAhead = 0, minHours = 0, value, onChange }: {
+export function SlotPicker({ minDaysAhead = 1, minHours = 0, value, onChange }: {
   minDaysAhead?: number;
   /** Openings sooner than this aren't suggested (reschedule's cutoff). */
   minHours?: number;

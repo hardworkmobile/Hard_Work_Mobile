@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { currentCustomerId } from "@/lib/portal-session";
 import { notifyOwner } from "@/lib/job-extras";
-import { busyFor, inBookingWindow, parseDay, SLOT_KEY, SLOT_LABEL } from "@/lib/job-schedule";
+import { busyFor, inBookingWindow, parseDay, SLOT_KEY, SLOT_LABEL, BOOKING_WINDOW_MSG } from "@/lib/job-schedule";
 
 type Params = { params: Promise<{ id: string }> };
 const body = z.discriminatedUnion("action", [
@@ -32,7 +32,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     return NextResponse.json({ ok: true });
   }
 
-  if (!inBookingWindow(d.date)) return fail("Pick a date within the next 90 days.", 422);
+  if (!inBookingWindow(d.date)) return fail(BOOKING_WINDOW_MSG, 422);
   const slot = SLOT_KEY[d.slot];
   const busy = await busyFor(parseDay(d.date));
   if (!busy) return fail("We can't check the calendar right now. Please call us.", 503);

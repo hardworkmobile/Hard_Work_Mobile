@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { currentCustomerId } from "@/lib/portal-session";
 import { notifyOwner, ownedJob, vehicleLabel } from "@/lib/job-extras";
-import { busyFor, changeRule, emailAppointment, hoursUntil, inBookingWindow, moveCalendarEvent, parseDay, SLOT_KEY, SLOT_LABEL, slotStart } from "@/lib/job-schedule";
+import { busyFor, changeRule, emailAppointment, hoursUntil, inBookingWindow, moveCalendarEvent, parseDay, SLOT_KEY, SLOT_LABEL, slotStart, BOOKING_WINDOW_MSG } from "@/lib/job-schedule";
 import { CHANGE_CUTOFF_HOURS } from "@/lib/portal-config";
 
 type Params = { params: Promise<{ id: string }> };
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   const slot = SLOT_KEY[parsed.data.slot];
   const day = parseDay(parsed.data.date);
-  if (!inBookingWindow(parsed.data.date)) return fail("Pick a date within the next 90 days.", 422);
+  if (!inBookingWindow(parsed.data.date)) return fail(BOOKING_WINDOW_MSG, 422);
   if (hoursUntil(slotStart(day, slot)) < CHANGE_CUTOFF_HOURS) return fail(`Pick a time at least ${CHANGE_CUTOFF_HOURS} hours from now.`, 422);
   const sameAsNow = wo.scheduledAt!.toISOString().slice(0, 10) === parsed.data.date && wo.scheduledTimeSlot === slot;
   if (sameAsNow) return fail("That's your current appointment time.", 422);

@@ -21,12 +21,23 @@ export function todayET() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
 }
 
-/** YYYY-MM-DD within today … today + 90 days (Eastern). */
+/** YYYY-MM-DD plus n days. */
+export function addDaysISO(day: string, n: number) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Earliest day customers can book online: tomorrow (no same-day requests). */
+export const firstBookableDay = () => addDaysISO(todayET(), 1);
+
+/** Customer-facing message when a date is outside the window. */
+export const BOOKING_WINDOW_MSG = `Pick a date from tomorrow through the next ${MAX_BOOKING_DAYS_AHEAD} days. For same-day help, call (484) 593-3875.`;
+
+/** YYYY-MM-DD within tomorrow … today + 90 days (Eastern). Same-day requests aren't taken online. */
 export function inBookingWindow(day: string) {
-  const today = todayET();
-  const last = new Date(`${today}T00:00:00Z`);
-  last.setUTCDate(last.getUTCDate() + MAX_BOOKING_DAYS_AHEAD);
-  return day >= today && day <= last.toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  return day >= firstBookableDay() && day <= addDaysISO(todayET(), MAX_BOOKING_DAYS_AHEAD);
 }
 
 export const slotStart = (date: Date | { year: number; month: number; day: number }, slot: PreferredTimeSlot) =>

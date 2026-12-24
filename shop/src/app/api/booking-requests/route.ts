@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { requireStaff } from "@/lib/require-staff";
 import { prisma } from "@/lib/db";
 import { notifyNewBooking } from "@/lib/booking-notify";
+import { BOOKING_WINDOW_MSG, inBookingWindow } from "@/lib/job-schedule";
 import type { BookingRequestStatus, PreferredTimeSlot } from "@/generated/prisma";
 
 const STATUSES = ["NEW", "CONTACTED", "SCHEDULED", "COMPLETED", "CANCELLED", "CONVERTED", "DECLINED"] as const;
@@ -44,7 +45,7 @@ const createSchema = z.object({
   service: z.string().trim().min(1),
   serviceOther: z.string().trim().optional(),
   issueDetails: z.string().trim().max(2000).optional(),
-  preferredDate: z.coerce.date(),
+  preferredDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/),
   preferredTimeSlot: z.string().transform((v) => v.toLowerCase()).pipe(z.enum(["morning", "afternoon", "evening"])),
   serviceAddress: z.string().trim().min(1),
   source: z.string().trim().optional(),
@@ -64,6 +65,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid submission", details: parsed.error.flatten() }, { status: 422 });
   }
   const d = parsed.data;
+  // Online requests start tomorrow; same-day work is by phone.
+  if (!inBookingWindow(d.preferredDate)) {
+    return NextResponse.json({ error: BOOKING_WINDOW_MSG }, { status: 422 });
+  }
   if (/oil change/i.test(d.service)) {
     return NextResponse.json({ error: "We don't offer oil changes. Pick another service, or call (484) 593-3875." }, { status: 422 });
   }
@@ -98,7 +103,7 @@ export async function POST(req: NextRequest) {
       service: d.service,
       serviceOther: d.serviceOther,
       issueDetails: d.issueDetails,
-      preferredDate: d.preferredDate,
+      preferredDate: new Date(`${d.preferredDate}T00:00:00Z`),
       preferredTimeSlot: TIME_SLOT_MAP[d.preferredTimeSlot],
       serviceAddress: d.serviceAddress,
       source: d.source ?? "contact",
@@ -108,7 +113,7 @@ export async function POST(req: NextRequest) {
     select: { id: true },
   });
 
-  notifyNewBooking(d);
+  notifyNewBooking({ ...d, preferredDate: new Date(`${d.preferredDate}T00:00:00Z`) });
 
   return NextResponse.json({ id: created.id }, { status: 201 });
 }

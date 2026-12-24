@@ -18,7 +18,7 @@ export function BookingPanel({
 }: { vehicles: Veh[]; defaultAddress: string; hasEmail: boolean; onGoVehicles: () => void; onDone: () => void; prefill?: { vehicleId?: string; details?: string } }) {
   const router = useRouter();
   const [{ today, last }] = useState(() => ({
-    today: isoDate(new Date()),
+    today: isoDate(new Date(Date.now() + 86400000)), // earliest: tomorrow
     last: isoDate(new Date(Date.now() + MAX_BOOKING_DAYS_AHEAD * 86400000)),
   }));
   const reqId = useRef(0);

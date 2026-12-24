@@ -52,7 +52,8 @@ type Props = { defaultService?: string; source?: string };
 export default function BookingRequestForm({ defaultService = "", source = "contact" }: Props) {
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: currentYear - 1984 }, (_, i) => currentYear - i);
-  const today = new Date().toISOString().split("T")[0];
+  // Earliest bookable day is tomorrow (Eastern time); same-day is by phone.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(Date.now() + 86400000));
 
   const initial = {
     name: "", email: "", phone: "",

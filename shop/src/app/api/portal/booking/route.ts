@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { currentCustomerId } from "@/lib/portal-session";
-import { busyFor } from "@/lib/job-schedule";
+import { BOOKING_WINDOW_MSG, busyFor, inBookingWindow } from "@/lib/job-schedule";
 import { notifyNewBooking } from "@/lib/booking-notify";
 import { MAX_BOOKING_DAYS_AHEAD, PORTAL_SERVICES } from "@/lib/portal-config";
 import type { PreferredTimeSlot } from "@/generated/prisma";
@@ -22,11 +22,6 @@ const body = z.object({
 
 const fail = (error: string, status: number) => NextResponse.json({ ok: false, error }, { status });
 
-// Today's calendar date in the shop's time zone, as YYYY-MM-DD.
-function todayET() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-}
-
 export async function POST(req: NextRequest) {
   const customerId = await currentCustomerId();
   if (!customerId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -42,11 +37,8 @@ export async function POST(req: NextRequest) {
   const vehicle = await prisma.vehicle.findFirst({ where: { id: d.vehicleId, customerId } });
   if (!vehicle) return fail("Pick one of your vehicles.", 422);
 
-  // Date window: today through 90 days out.
-  const today = todayET();
-  const last = new Date(`${today}T00:00:00Z`);
-  last.setUTCDate(last.getUTCDate() + MAX_BOOKING_DAYS_AHEAD);
-  if (d.preferredDate < today || d.preferredDate > last.toISOString().slice(0, 10)) return fail("Pick a date within the next 90 days.", 422);
+  // Date window: tomorrow through 90 days out (no same-day requests).
+  if (!inBookingWindow(d.preferredDate)) return fail(BOOKING_WINDOW_MSG, 422);
 
   const open = await prisma.bookingRequest.count({ where: { customerId, status: { in: ["NEW", "CONTACTED"] } } });
   if (open >= MAX_OPEN_REQUESTS) return fail("You have several requests waiting. Call us to add another.", 429);
