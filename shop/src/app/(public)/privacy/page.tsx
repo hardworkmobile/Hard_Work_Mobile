@@ -59,6 +59,7 @@ export default function PrivacyPage() {
             <li><strong>Square:</strong> payment processing</li>
             <li><strong>Twilio:</strong> SMS delivery</li>
             <li><strong>Resend:</strong> email delivery</li>
+            <li><strong>Anthropic:</strong> powers the website chat assistant (messages you type in the chat)</li>
           </ul>
           <p className="mt-2">
             These providers process data solely on our behalf and are contractually obligated to
