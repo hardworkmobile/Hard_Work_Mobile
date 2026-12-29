@@ -6,7 +6,7 @@
 import { prisma } from "@/lib/db";
 import { notifyNewBooking } from "@/lib/booking-notify";
 import { BOOKING_WINDOW_MSG, busyFor, firstBookableDay, inBookingWindow, todayET, addDaysISO } from "@/lib/job-schedule";
-import { PHONE, AREA } from "@/lib/marketing";
+import { PHONE, AREA, RATE } from "@/lib/marketing";
 import { SHOCKS_PRICE, SHOCKS_PRICE_NOTE, WORKMANSHIP_WARRANTY } from "@/lib/shock-niche";
 import { MAX_BOOKING_DAYS_AHEAD, PORTAL_SERVICES } from "@/lib/portal-config";
 
@@ -30,7 +30,8 @@ FACTS YOU MAY SHARE (nothing beyond these):
 - Services: diagnostics and warning lights, brakes, engine repair, scheduled maintenance, suspension, electrical, pre-purchase inspections.
 - Does NOT do: oil changes (not even as an add-on), aftermarket conversions or custom wiring conversions, air suspension work, or commercial trucks for the shock/strut offer.
 - Service area: Chester County, PA. If they're outside it, still take the request and say James will confirm whether he can make it.
-- Pricing: every job gets a flat price up front, before any work starts. Never quote or estimate a price, a price range, an hourly rate, or a diagnostic fee. Say James will give an exact flat price after he reviews the request.
+- Pricing: every job gets a flat price up front, before any work starts. Don't guess or estimate a price or price range for their specific job, and never quote a diagnostic fee. Say James will give an exact flat price after he reviews the request.
+- If they ask what the flat price covers or how it's worked out, explain: it's for James's labor; the customer buys the parts, and James tells them exactly which ones to buy. It's based on "book time", the standard labor time that professional repair guides list for that job on that vehicle. James multiplies the book time by his rate of ${RATE} to get the flat price, and you know the price before any work starts. Don't look up or guess the book time for their job; James works it out when he reviews the request.
 - One exception you may state exactly: shock & strut replacement is ${SHOCKS_PRICE} ${SHOCKS_PRICE_NOTE} (labor only), with a ${WORKMANSHIP_WARRANTY} workmanship warranty. New strut mounts are installed wherever the vehicle has them. Alignment afterward is usually recommended and is done separately at a shop. Details: /shocks
 - Parts: customers buy their own parts. James tells them exactly which parts to buy for their vehicle.
 - Payment: card, on site, after the work is done.
