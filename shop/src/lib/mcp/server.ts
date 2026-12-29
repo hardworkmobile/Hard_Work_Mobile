@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { LineItemType } from "@/generated/prisma";
 import { amountDue, createDepositInvoice, createDraftInvoice, deliveryChannels, sendInvoice } from "@/lib/invoicing";
+import { estimateChanged, estimateState, vehicleLabel } from "@/lib/job-extras";
 
 const INSTRUCTIONS = `Hard Work Mobile shop app (solo mobile mechanic, PA).
 - Search with find_customers before creating anything.
@@ -34,6 +35,45 @@ const customerFields = {
   id: true, firstName: true, lastName: true, phone: true, email: true,
   address: true, city: true, state: true, zip: true, notes: true, smsOptIn: true,
 } as const;
+
+// What the estimate tools return. Leaves out the approver's IP address.
+const estimateFields = {
+  id: true, number: true, status: true, description: true,
+  estimateSentAt: true, estimateSubtotal: true, estimateTax: true, estimateTotal: true,
+  estimateApprovedAt: true, estimateApprovedName: true, estimateDeclinedAt: true, estimateDeclineReason: true,
+  customer: { select: { id: true, firstName: true, lastName: true } },
+  vehicle: { select: { year: true, make: true, model: true } },
+} as const;
+
+type EstimateRow = {
+  id: string; number: string; status: string; description: string;
+  estimateSentAt: Date | null; estimateSubtotal: number | null; estimateTax: number | null; estimateTotal: number | null;
+  estimateApprovedAt: Date | null; estimateApprovedName: string | null; estimateDeclinedAt: Date | null; estimateDeclineReason: string | null;
+  customer: { id: string; firstName: string; lastName: string };
+  vehicle: { year: number; make: string; model: string };
+};
+
+// "sent" in the app means the customer hasn't answered yet; call it "waiting" here.
+function estimateSummary(wo: EstimateRow) {
+  const state = estimateState(wo);
+  return {
+    workOrderId: wo.id,
+    workOrderNumber: wo.number,
+    jobStatus: wo.status,
+    job: wo.description,
+    customer: { id: wo.customer.id, name: `${wo.customer.firstName} ${wo.customer.lastName}` },
+    vehicle: vehicleLabel(wo.vehicle),
+    state: state === "sent" ? "waiting" : state,
+    sentAt: wo.estimateSentAt,
+    subtotal: wo.estimateSubtotal,
+    tax: wo.estimateTax,
+    total: wo.estimateTotal,
+    approvedAt: wo.estimateApprovedAt,
+    signedName: wo.estimateApprovedName,
+    declinedAt: wo.estimateDeclinedAt,
+    declineReason: wo.estimateDeclineReason,
+  };
+}
 
 async function customersByPhone(phone: string) {
   const wanted = digits(phone);
@@ -235,6 +275,65 @@ export function createShopServer() {
         include: { customer: { select: customerFields }, vehicle: true, lineItems: true, invoices: { orderBy: { createdAt: "asc" } } },
       });
       return workOrder ? reply({ workOrder }) : refuse("Work order not found");
+    }
+  );
+
+  server.registerTool(
+    "list_estimates",
+    {
+      description:
+        "List estimates sent to customers, newest first, with whether each was approved (signed with the customer's typed name), declined or is still waiting. Only the latest estimate per job is kept: resending clears the earlier answer.",
+      inputSchema: {
+        state: z.enum(["approved", "declined", "waiting", "any"]).optional().describe("Default: any"),
+        customerId: text().optional(),
+        sentSince: z.string().refine((d) => !Number.isNaN(Date.parse(d)), "Use a date like 2026-12-01").optional().describe("Only estimates sent on or after this date"),
+        limit: z.number().int().min(1).max(50).optional().describe("Default 20"),
+      },
+      annotations: read,
+    },
+    async ({ state = "any", customerId, sentSince, limit = 20 }) => {
+      const byState = {
+        approved: { estimateApprovedAt: { not: null } },
+        declined: { estimateDeclinedAt: { not: null } },
+        waiting: { estimateApprovedAt: null, estimateDeclinedAt: null },
+        any: {},
+      }[state];
+      const rows = await prisma.workOrder.findMany({
+        where: {
+          estimateSentAt: sentSince ? { gte: new Date(sentSince) } : { not: null },
+          ...byState,
+          ...(customerId ? { customerId } : {}),
+        },
+        orderBy: { estimateSentAt: "desc" },
+        take: limit,
+        select: estimateFields,
+      });
+      return reply({ estimates: rows.map(estimateSummary) });
+    }
+  );
+
+  server.registerTool(
+    "get_estimate",
+    {
+      description:
+        "One job's estimate: the exact line items the customer was sent, totals, and their answer (approved with typed name and time, or declined with reason). Also says if the job's line items changed after it was sent.",
+      inputSchema: { workOrderId: text() },
+      annotations: read,
+    },
+    async ({ workOrderId }) => {
+      const wo = await prisma.workOrder.findUnique({
+        where: { id: workOrderId },
+        select: { ...estimateFields, estimateItems: true, lineItems: true },
+      });
+      if (!wo) return refuse("Work order not found");
+      if (!wo.estimateSentAt) return refuse("No estimate has been sent on this work order");
+      return reply({
+        estimate: {
+          ...estimateSummary(wo),
+          items: wo.estimateItems,
+          lineItemsChangedSinceSent: estimateChanged(wo.lineItems, wo.estimateItems),
+        },
+      });
     }
   );
 
